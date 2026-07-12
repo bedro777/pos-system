@@ -1,4 +1,5 @@
 import { db } from './index'
+import { findOrCreateCustomer } from './debts'
 
 /**
  * إتمام عملية بيع: بينشئ فاتورة (برقم يومي متسلسل)، بيسجل الأصناف،
@@ -15,8 +16,8 @@ export function createSale(items, payment = {}) {
   const paidAmount = payment.paidAmount != null ? payment.paidAmount : total
 
   const insertSale = db.prepare(
-    `INSERT INTO sales (day_seq, total, payment_method, payment_type, paid_amount, status)
-     VALUES (?, ?, ?, ?, ?, 'paid')`
+    `INSERT INTO sales (day_seq, total, payment_method, payment_type, paid_amount, status, customer_id)
+     VALUES (?, ?, ?, ?, ?, 'paid', ?)`
   )
   const insertItem = db.prepare(
     `INSERT INTO sale_items (sale_id, product_id, product_name, unit_price, quantity, line_total, is_weight)
@@ -30,13 +31,19 @@ export function createSale(items, payment = {}) {
   )
 
   const run = db.transaction((items) => {
+    // للبيع بالآجل: نلاقي/ننشئ العميل
+    let customerId = payment.customerId || null
+    if (type === 'credit' && !customerId && payment.customerName) {
+      customerId = findOrCreateCustomer(payment.customerName)
+    }
+
     // الرقم اليومي = عدد فواتير النهاردة + 1
     const daySeq =
       db
         .prepare("SELECT COUNT(*) AS c FROM sales WHERE date(created_at) = date('now', 'localtime')")
         .get().c + 1
 
-    const saleInfo = insertSale.run(daySeq, total, method, type, paidAmount)
+    const saleInfo = insertSale.run(daySeq, total, method, type, paidAmount, customerId)
     const saleId = Number(saleInfo.lastInsertRowid)
 
     for (const item of items) {

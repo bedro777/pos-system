@@ -2879,3 +2879,107 @@ input[type='number'] {
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+/* ===== الديون ===== */
+.debt-amount {
+  font-weight: 800;
+  color: var(--danger);
+  font-variant-numeric: tabular-nums;
+}
+
+.cust-balance {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 18px;
+  margin-bottom: 16px;
+  background: var(--danger-bg);
+  border-radius: 14px;
+}
+.cust-balance span {
+  color: var(--danger);
+  font-size: 13px;
+}
+.cust-balance strong {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--danger);
+  font-variant-numeric: tabular-nums;
+}
+
+.settle-form {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.settle-form .btn-primary,
+.settle-form .btn-secondary {
+  white-space: nowrap;
+}
+
+.cust-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.cust-col-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+.cust-list {
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cust-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.cr-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cr-main b {
+  font-size: 13px;
+}
+.cr-main small,
+.cust-row small {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.cr-amounts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.cr-remain {
+  color: var(--danger);
+  font-weight: 700;
+}
+.cr-done {
+  color: var(--success);
+  font-weight: 700;
+}
+.cr-paid {
+  color: var(--success);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

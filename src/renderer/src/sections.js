@@ -15,7 +15,7 @@ export const SECTIONS = {
   products: { label: 'المنتجات', Icon: Package },
   inventory: { label: 'المخزون', Icon: Boxes },
   invoices: { label: 'الفواتير', Icon: ReceiptText },
-  debts: { label: 'الديون', Icon: Wallet, soon: true },
+  debts: { label: 'الديون', Icon: Wallet },
   settings: { label: 'الإعدادات', Icon: Settings, managerOnly: true }
 }
 

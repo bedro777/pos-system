@@ -42,6 +42,7 @@ function migrate() {
   addColumnIfMissing('sales', 'paid_amount', 'REAL')
   addColumnIfMissing('sales', 'status', "TEXT NOT NULL DEFAULT 'paid'")
   addColumnIfMissing('sales', 'returned_amount', 'REAL NOT NULL DEFAULT 0')
+  addColumnIfMissing('sales', 'customer_id', 'INTEGER')
   addColumnIfMissing('sale_items', 'returned_qty', 'REAL NOT NULL DEFAULT 0')
   addColumnIfMissing('sale_items', 'is_weight', 'INTEGER NOT NULL DEFAULT 0')
 

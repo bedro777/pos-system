@@ -45,6 +45,22 @@ CREATE TABLE IF NOT EXISTS sales (
   paid_amount REAL,
   status TEXT NOT NULL DEFAULT 'paid',
   returned_amount REAL NOT NULL DEFAULT 0,
+  customer_id INTEGER REFERENCES customers(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- العملاء (للبيع بالآجل)
+CREATE TABLE IF NOT EXISTS customers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- سداد العملاء (تنزيل الدين)
+CREATE TABLE IF NOT EXISTS customer_payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  amount REAL NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

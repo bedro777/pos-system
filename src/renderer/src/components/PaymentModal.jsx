@@ -1,31 +1,81 @@
 import { useEffect, useState } from 'react'
-import { Banknote, Smartphone, Clock, Wallet } from 'lucide-react'
+import { Banknote, Smartphone, Clock, Wallet, User } from 'lucide-react'
 import Modal from './Modal'
 import { fmt } from '../utils/format'
 
-// نافذة الدفع: كاش (نقدي/فودافون كاش) مع المدفوع والمتبقي، والآجل مع الديون لاحقًا
+// نافذة الدفع: كاش (نقدي/فودافون) أو آجل (كلي/جزئي مع العميل)
 function PaymentModal({ open, total, onConfirm, onClose }) {
+  const [payType, setPayType] = useState('cash')
   const [method, setMethod] = useState('نقدي')
   const [paid, setPaid] = useState('')
 
+  // الآجل
+  const [creditKind, setCreditKind] = useState('full') // full | partial
+  const [partialPaid, setPartialPaid] = useState('')
+  const [custName, setCustName] = useState('')
+  const [custId, setCustId] = useState(null)
+  const [custResults, setCustResults] = useState([])
+  const [custOpen, setCustOpen] = useState(false)
+
   useEffect(() => {
     if (open) {
+      setPayType('cash')
       setMethod('نقدي')
       setPaid(String(total.toFixed(2)))
+      setCreditKind('full')
+      setPartialPaid('')
+      setCustName('')
+      setCustId(null)
+      setCustResults([])
+      setCustOpen(false)
     }
   }, [open, total])
+
+  // بحث العملاء أثناء الكتابة
+  useEffect(() => {
+    if (payType !== 'credit') return
+    let alive = true
+    window.api.debts.search(custName).then((rows) => {
+      if (alive) setCustResults(rows.slice(0, 6))
+    })
+    return () => {
+      alive = false
+    }
+  }, [custName, payType])
 
   const paidNum = parseFloat(paid) || 0
   const change = paidNum - total
   const enough = paidNum >= total
 
+  const partialNum = parseFloat(partialPaid) || 0
+  const paidNow = creditKind === 'full' ? 0 : partialNum
+  const remaining = total - paidNow
+  const creditValid = custName.trim() && paidNow >= 0 && paidNow < total
+
+  function pickCustomer(c) {
+    setCustName(c.name)
+    setCustId(c.id)
+    setCustOpen(false)
+  }
+
   function confirm() {
-    if (!enough) return
-    onConfirm({ method, type: 'cash', paidAmount: paidNum })
+    if (payType === 'cash') {
+      if (!enough) return
+      onConfirm({ method, type: 'cash', paidAmount: paidNum })
+    } else {
+      if (!creditValid) return
+      onConfirm({
+        method: 'آجل',
+        type: 'credit',
+        paidAmount: paidNow,
+        customerId: custId,
+        customerName: custName.trim()
+      })
+    }
   }
 
   return (
-    <Modal open={open} onClose={onClose} width={420}>
+    <Modal open={open} onClose={onClose} width={430}>
       <div className="pay-modal">
         <div className="pay-total">
           <span>المطلوب</span>
@@ -34,52 +84,114 @@ function PaymentModal({ open, total, onConfirm, onClose }) {
 
         {/* نوع الدفع */}
         <div className="pay-types">
-          <button className="pay-type active">
+          <button className={`pay-type ${payType === 'cash' ? 'active' : ''}`} onClick={() => setPayType('cash')}>
             <Wallet size={18} /> كاش
           </button>
-          <button className="pay-type disabled" disabled>
+          <button className={`pay-type ${payType === 'credit' ? 'active' : ''}`} onClick={() => setPayType('credit')}>
             <Clock size={18} /> آجل
-            <span className="pay-soon">مع الديون قريبًا</span>
           </button>
         </div>
 
-        {/* طريقة الكاش */}
-        <div className="pay-methods">
-          <button
-            className={`pay-method ${method === 'نقدي' ? 'sel' : ''}`}
-            onClick={() => setMethod('نقدي')}
-          >
-            <Banknote size={20} /> نقدي
-          </button>
-          <button
-            className={`pay-method ${method === 'فودافون كاش' ? 'sel' : ''}`}
-            onClick={() => setMethod('فودافون كاش')}
-          >
-            <Smartphone size={20} /> فودافون كاش
-          </button>
-        </div>
+        {payType === 'cash' ? (
+          <>
+            <div className="pay-methods">
+              <button className={`pay-method ${method === 'نقدي' ? 'sel' : ''}`} onClick={() => setMethod('نقدي')}>
+                <Banknote size={20} /> نقدي
+              </button>
+              <button className={`pay-method ${method === 'فودافون كاش' ? 'sel' : ''}`} onClick={() => setMethod('فودافون كاش')}>
+                <Smartphone size={20} /> فودافون كاش
+              </button>
+            </div>
 
-        {/* المدفوع والمتبقي */}
-        <label className="fld-label" style={{ marginBottom: 8 }}>المبلغ المدفوع</label>
-        <input
-          className="pay-input"
-          type="number"
-          step="0.01"
-          value={paid}
-          onChange={(e) => setPaid(e.target.value)}
-          autoFocus
-          onFocus={(e) => e.target.select()}
-        />
+            <label className="fld-label" style={{ marginBottom: 8 }}>المبلغ المدفوع</label>
+            <input
+              className="pay-input"
+              type="number"
+              step="0.01"
+              value={paid}
+              onChange={(e) => setPaid(e.target.value)}
+              autoFocus
+              onFocus={(e) => e.target.select()}
+            />
 
-        <div className={`pay-change ${enough ? '' : 'short'}`}>
-          <span>{enough ? 'المتبقي (الباقي للعميل)' : 'ناقص'}</span>
-          <strong>{fmt(Math.abs(change))} ج.م</strong>
-        </div>
+            <div className={`pay-change ${enough ? '' : 'short'}`}>
+              <span>{enough ? 'المتبقي (الباقي للعميل)' : 'ناقص'}</span>
+              <strong>{fmt(Math.abs(change))} ج.م</strong>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* كلي / جزئي */}
+            <div className="pay-methods">
+              <button className={`pay-method ${creditKind === 'full' ? 'sel' : ''}`} onClick={() => setCreditKind('full')}>
+                آجل كلي
+              </button>
+              <button className={`pay-method ${creditKind === 'partial' ? 'sel' : ''}`} onClick={() => setCreditKind('partial')}>
+                آجل جزئي
+              </button>
+            </div>
+
+            {/* العميل */}
+            <label className="fld-label" style={{ marginBottom: 8 }}>العميل</label>
+            <div className="fld" style={{ marginBottom: 14 }}>
+              <User size={18} className="fld-ico" />
+              <input
+                value={custName}
+                onChange={(e) => {
+                  setCustName(e.target.value)
+                  setCustId(null)
+                  setCustOpen(true)
+                }}
+                onFocus={() => setCustOpen(true)}
+                onBlur={() => setTimeout(() => setCustOpen(false), 150)}
+                placeholder="اكتب اسم العميل (قديم أو جديد)"
+              />
+              {custOpen && custResults.length > 0 && (
+                <div className="user-dropdown">
+                  {custResults.map((c) => (
+                    <button type="button" key={c.id} className="ud-item" onMouseDown={() => pickCustomer(c)}>
+                      <span className="ud-avatar">{c.name.charAt(0)}</span>
+                      <span className="ud-text">
+                        <span className="ud-name">{c.name}</span>
+                        <span className="ud-role">
+                          {c.balance > 0.005 ? `عليه ${fmt(c.balance)} ج.م` : 'لا يوجد دين'}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {creditKind === 'partial' && (
+              <>
+                <label className="fld-label" style={{ marginBottom: 8 }}>المدفوع الآن</label>
+                <input
+                  className="pay-input"
+                  type="number"
+                  step="0.01"
+                  value={partialPaid}
+                  onChange={(e) => setPartialPaid(e.target.value)}
+                  placeholder="0.00"
+                />
+              </>
+            )}
+
+            <div className="pay-change">
+              <span>الآجل (يتسجّل على العميل)</span>
+              <strong>{fmt(remaining)} ج.م</strong>
+            </div>
+          </>
+        )}
 
         <div className="pay-actions">
           <button className="btn-secondary" onClick={onClose}>إلغاء</button>
-          <button className="btn-pay-confirm" disabled={!enough} onClick={confirm}>
-            تأكيد الدفع
+          <button
+            className="btn-pay-confirm"
+            disabled={payType === 'cash' ? !enough : !creditValid}
+            onClick={confirm}
+          >
+            {payType === 'cash' ? 'تأكيد الدفع' : 'تأكيد الآجل'}
           </button>
         </div>
       </div>

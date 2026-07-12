@@ -57,6 +57,16 @@ const api = {
     addStock: (id, qty, price) => ipcRenderer.invoke('inventory:addStock', id, qty, price),
     stocktake: (id, actual) => ipcRenderer.invoke('inventory:stocktake', id, actual),
     movements: (id) => ipcRenderer.invoke('inventory:movements', id)
+  },
+
+  debts: {
+    search: (q) => ipcRenderer.invoke('debts:search', q),
+    list: (q) => ipcRenderer.invoke('debts:list', q),
+    summary: () => ipcRenderer.invoke('debts:summary'),
+    invoices: (id) => ipcRenderer.invoke('debts:invoices', id),
+    payments: (id) => ipcRenderer.invoke('debts:payments', id),
+    balance: (id) => ipcRenderer.invoke('debts:balance', id),
+    addPayment: (id, amount) => ipcRenderer.invoke('debts:addPayment', id, amount)
   }
 }
 

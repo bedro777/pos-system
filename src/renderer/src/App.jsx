@@ -6,6 +6,7 @@ import CashierPage from './pages/CashierPage'
 import ProductsPage from './pages/ProductsPage'
 import InventoryPage from './pages/InventoryPage'
 import InvoicesPage from './pages/InvoicesPage'
+import DebtsPage from './pages/DebtsPage'
 import SettingsPage from './pages/SettingsPage'
 import LoginScreen from './pages/LoginScreen'
 
@@ -15,6 +16,7 @@ const TITLES = {
   products: 'المنتجات والمخزون',
   inventory: 'المخزون',
   invoices: 'الفواتير',
+  debts: 'الديون',
   settings: 'الإعدادات'
 }
 
@@ -125,6 +127,7 @@ function App() {
           {page === 'products' && <ProductsPage />}
           {page === 'inventory' && <InventoryPage />}
           {page === 'invoices' && <InvoicesPage />}
+          {page === 'debts' && <DebtsPage />}
           {page === 'settings' && (
             <SettingsPage currentUser={user} onSettingsChange={loadSettings} />
           )}

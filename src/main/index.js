@@ -15,6 +15,15 @@ import { getDashboardStats } from './db/stats'
 import { loginUsers, listUsers, createUser, updateUser, deleteUser, login, loginByName, PERMISSION_KEYS } from './db/auth'
 import { getSettings, updateSettings } from './db/settings'
 import { getInventorySummary, addStock, stocktake, getMovements } from './db/inventory'
+import {
+  searchCustomers,
+  listDebtors,
+  getCustomerInvoices,
+  getCustomerPayments,
+  getCustomerBalance,
+  addPayment,
+  getDebtsSummary
+} from './db/debts'
 
 let mainWindow
 
@@ -113,3 +122,12 @@ ipcMain.handle('inventory:summary', () => getInventorySummary())
 ipcMain.handle('inventory:addStock', (_e, id, qty, price) => addStock(id, qty, price))
 ipcMain.handle('inventory:stocktake', (_e, id, actual) => stocktake(id, actual))
 ipcMain.handle('inventory:movements', (_e, id) => getMovements(id))
+
+// ===== العملاء والديون =====
+ipcMain.handle('debts:search', (_e, q) => searchCustomers(q))
+ipcMain.handle('debts:list', (_e, q) => listDebtors(q))
+ipcMain.handle('debts:summary', () => getDebtsSummary())
+ipcMain.handle('debts:invoices', (_e, id) => getCustomerInvoices(id))
+ipcMain.handle('debts:payments', (_e, id) => getCustomerPayments(id))
+ipcMain.handle('debts:balance', (_e, id) => getCustomerBalance(id))
+ipcMain.handle('debts:addPayment', (_e, id, amount) => addPayment(id, amount))
