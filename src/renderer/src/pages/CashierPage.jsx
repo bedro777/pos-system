@@ -19,10 +19,10 @@ function CashierPage() {
     searchRef.current?.focus()
   }, [])
 
-  // فلترة المنتجات بالاسم أو الباركود
+  // فلترة المنتجات: مفيش نتائج غير لما المستخدم يكتب/يمسح باركود أو اسم
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return products
+    if (!q) return []
     return products.filter(
       (p) => p.name.toLowerCase().includes(q) || (p.barcode && p.barcode.includes(q))
     )
@@ -151,7 +151,20 @@ function CashierPage() {
             </button>
           ))}
           {filtered.length === 0 && (
-            <div className="grid-empty">مفيش منتجات مطابقة للبحث</div>
+            <div className="grid-empty">
+              {search.trim() ? (
+                <>
+                  <div className="ge-icon">🔎</div>
+                  مفيش منتج بالباركود أو الاسم ده
+                </>
+              ) : (
+                <>
+                  <div className="ge-icon">📷</div>
+                  امسح الباركود أو اكتب اسم المنتج
+                  <small>المنتج المطابق هيظهر هنا وتدوس عليه يتضاف للفاتورة</small>
+                </>
+              )}
+            </div>
           )}
         </div>
       </div>

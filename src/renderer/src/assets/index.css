@@ -837,9 +837,34 @@ td {
 
 .grid-empty {
   grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   text-align: center;
   color: var(--text-muted);
-  padding: 40px;
+  padding: 70px 20px;
+  font-size: 16px;
+}
+
+.grid-empty .ge-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin-bottom: 6px;
+}
+
+.grid-empty small {
+  font-size: 13px;
+  opacity: 0.8;
 }
 
 /* --- الفاتورة الحالية --- */
