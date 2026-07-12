@@ -20,20 +20,25 @@ import {
   CheckCircle2,
   AlertTriangle,
   XCircle,
-  Landmark,
   ShoppingCart,
-  TrendingDown
+  Banknote,
+  Smartphone,
+  Clock,
+  HandCoins,
+  Lock,
+  Printer
 } from 'lucide-react'
 import { useCountUp } from '../hooks/useCountUp'
 import { fmt } from '../utils/format'
+import Modal from '../components/Modal'
+import { printDayReport } from '../utils/printDayReport'
 
-// بيانات تجريبية لطرق الدفع (لسه مابنسجلش طريقة الدفع في الفواتير)
-const paymentData = [
-  { name: 'نقدي', value: 4250, color: '#6366f1' },
-  { name: 'فيزا', value: 2850, color: '#8b5cf6' },
-  { name: 'محفظة إلكترونية', value: 1150, color: '#06b6d4' },
-  { name: 'أخرى', value: 290, color: '#f59e0b' }
-]
+// ألوان وأسماء طرق الدفع
+const METHOD_STYLE = {
+  نقدي: { label: 'نقدي', color: '#6366f1' },
+  'فودافون كاش': { label: 'محفظة إلكترونية', color: '#06b6d4' },
+  آجل: { label: 'آجل', color: '#8b5cf6' }
+}
 
 // عدّاد متحرك بصيغة رقمية منسّقة
 function CountUp({ value, decimals = 0, suffix = '' }) {
@@ -48,9 +53,12 @@ function CountUp({ value, decimals = 0, suffix = '' }) {
 
 function DashboardPage() {
   const [stats, setStats] = useState(null)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [storeName, setStoreName] = useState('كاشير مصر')
 
   useEffect(() => {
     window.api.dashboard.stats().then(setStats)
+    window.api.settings.get().then((s) => setStoreName(s.store_name))
   }, [])
 
   if (!stats) {
@@ -78,8 +86,12 @@ function DashboardPage() {
     )
   }
 
-  const { today, productsCount, weekSales, topProducts, recentSales, inventory } = stats
-  const paymentTotal = paymentData.reduce((s, p) => s + p.value, 0)
+  const { today, productsCount, weekSales, topProducts, recentSales, inventory, paymentMethods, todaySummary } = stats
+  const paymentData = (paymentMethods || []).map((m) => {
+    const st = METHOD_STYLE[m.method] || { label: m.method, color: '#f59e0b' }
+    return { name: st.label, value: m.value, color: st.color }
+  })
+  const paymentTotal = paymentData.reduce((s, p) => s + p.value, 0) || 1
   const trendUp = today.changePct >= 0
 
   return (
@@ -167,8 +179,11 @@ function DashboardPage() {
         <div className="panel animate-in" style={{ animationDelay: '380ms' }}>
           <div className="panel-head">
             <span className="panel-title">طرق الدفع</span>
-            <span style={{ color: '#c7cbe0', fontSize: 12 }}>تجريبي</span>
           </div>
+          {paymentData.length === 0 ? (
+            <div className="empty-row" style={{ padding: '50px 0' }}>لا توجد مبيعات بعد</div>
+          ) : (
+          <>
           <div style={{ height: 150 }}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -201,6 +216,8 @@ function DashboardPage() {
               </div>
             ))}
           </div>
+          </>
+          )}
         </div>
 
         <div className="panel animate-in" style={{ animationDelay: '460ms' }}>
@@ -265,16 +282,76 @@ function DashboardPage() {
           <div className="panel-head">
             <span className="panel-title">ملخص اليوم</span>
           </div>
-          <SumRow Icon={Landmark} color="var(--primary)" bg="var(--blue-bg)" label="رصيد افتتاحي" value="تجريبي" muted />
-          <SumRow Icon={ShoppingCart} color="var(--success)" bg="var(--success-bg)" label="إجمالي المبيعات" value={`${fmt(today.totalSales)} ج.م`} />
-          <SumRow Icon={TrendingDown} color="var(--danger)" bg="var(--danger-bg)" label="المصروفات" value="تجريبي" muted />
+          <SumRow Icon={ShoppingCart} color="var(--primary)" bg="var(--blue-bg)" label="إجمالي المبيعات" value={`${fmt(todaySummary.totalSales)} ج.م`} />
+          <SumRow Icon={Receipt} color="var(--text-muted)" bg="var(--bg)" label="عدد الفواتير" value={todaySummary.transactions} />
+          <SumRow Icon={Banknote} color="var(--success)" bg="var(--success-bg)" label="كاش (نقدي)" value={`${fmt(todaySummary.cash)} ج.م`} />
+          <SumRow Icon={Smartphone} color="#0891b2" bg="#cffafe" label="محفظة إلكترونية" value={`${fmt(todaySummary.wallet)} ج.م`} />
+          <SumRow Icon={Clock} color="var(--purple)" bg="var(--purple-bg)" label="آجل جديد" value={`${fmt(todaySummary.creditNew)} ج.م`} />
+          <SumRow Icon={HandCoins} color="var(--success)" bg="var(--success-bg)" label="سداد ديون" value={`${fmt(todaySummary.debtPayments)} ج.م`} />
           <div className="summary-row">
-            <span className="s-label" style={{ fontWeight: 600, color: 'var(--primary)' }}>صافي اليوم</span>
-            <span className="s-value" style={{ color: 'var(--primary)' }}>{fmt(today.totalSales)} ج.م</span>
+            <span className="s-label" style={{ fontWeight: 700, color: 'var(--primary)' }}>صافي الكاش في الدرج</span>
+            <span className="s-value" style={{ color: 'var(--primary)' }}>{fmt(todaySummary.cashDrawer)} ج.م</span>
           </div>
+          <button className="btn-close-day" onClick={() => setReportOpen(true)}>
+            <Lock size={16} /> تقفيل الإيراد
+          </button>
         </div>
       </div>
+
+      {reportOpen && (
+        <DayReportModal
+          storeName={storeName}
+          summary={todaySummary}
+          paymentData={paymentData}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
     </div>
+  )
+}
+
+// نافذة تقرير تقفيل اليوم
+function DayReportModal({ storeName, summary, paymentData, onClose }) {
+  const rows = [
+    ['عدد الفواتير', summary.transactions, false],
+    ['إجمالي المبيعات', `${fmt(summary.totalSales)} ج.م`, false],
+    ['كاش (نقدي)', `${fmt(summary.cash)} ج.م`, false],
+    ['محفظة إلكترونية', `${fmt(summary.wallet)} ج.م`, false],
+    ['آجل جديد', `${fmt(summary.creditNew)} ج.م`, false],
+    ['سداد ديون', `${fmt(summary.debtPayments)} ج.م`, false],
+    ['صافي الكاش في الدرج', `${fmt(summary.cashDrawer)} ج.م`, true]
+  ]
+  return (
+    <Modal open onClose={onClose} width={420}>
+      <div className="inv-modal">
+        <div className="invd-head">
+          <h3><Lock size={18} /> تقفيل إيراد اليوم — {storeName}</h3>
+        </div>
+        <div className="report-rows">
+          {rows.map(([label, value, strong]) => (
+            <div className={`report-row ${strong ? 'strong' : ''}`} key={label}>
+              <span>{label}</span>
+              <span>{value}</span>
+            </div>
+          ))}
+        </div>
+        <div className="invd-actions">
+          <button className="btn-secondary" onClick={onClose}>إغلاق</button>
+          <button
+            className="btn-primary"
+            onClick={() =>
+              printDayReport({
+                storeName,
+                summary,
+                paymentMethods: paymentData.map((p) => ({ label: p.name, value: p.value }))
+              })
+            }
+          >
+            <Printer size={16} /> طباعة التقرير
+          </button>
+        </div>
+      </div>
+    </Modal>
   )
 }
 

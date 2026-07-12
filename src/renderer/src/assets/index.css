@@ -2733,6 +2733,61 @@ td {
   gap: 6px;
 }
 
+/* ===== تقفيل اليوم ===== */
+.btn-close-day {
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  background: var(--brand-grad);
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: filter 0.15s, transform 0.12s;
+}
+.btn-close-day:hover {
+  filter: brightness(1.08);
+}
+.btn-close-day:active {
+  transform: scale(0.98);
+}
+
+.report-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.report-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 11px 4px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.report-row span:last-child {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.report-row.strong {
+  border-bottom: none;
+  border-top: 2px dashed var(--border);
+  margin-top: 4px;
+  padding-top: 14px;
+  font-size: 16px;
+}
+.report-row.strong span {
+  color: var(--primary);
+  font-weight: 800;
+}
+
 /* نوافذ المخزون */
 .inv-modal {
   padding: 22px;

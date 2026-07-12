@@ -8,7 +8,54 @@ export function getDashboardStats() {
     weekSales: getWeekSales(),
     topProducts: getTopProducts(),
     recentSales: getRecentSales(),
-    inventory: getInventorySummary()
+    inventory: getInventorySummary(),
+    paymentMethods: getPaymentBreakdown(),
+    todaySummary: getTodaySummary()
+  }
+}
+
+// توزيع طرق الدفع (كل المبيعات، صافي المرتجع)
+function getPaymentBreakdown() {
+  return db
+    .prepare(
+      `SELECT payment_method AS method, COALESCE(SUM(total - returned_amount), 0) AS value
+       FROM sales GROUP BY payment_method HAVING value > 0 ORDER BY value DESC`
+    )
+    .all()
+}
+
+// ملخص اليوم (بيانات حقيقية)
+function getTodaySummary() {
+  const TODAY = "date(created_at) = date('now', 'localtime')"
+  const sumBy = (method) =>
+    db
+      .prepare(
+        `SELECT COALESCE(SUM(total - returned_amount), 0) AS v FROM sales
+         WHERE ${TODAY} AND payment_method = ?`
+      )
+      .get(method).v
+
+  const all = db
+    .prepare(`SELECT COUNT(*) AS c, COALESCE(SUM(total - returned_amount), 0) AS v FROM sales WHERE ${TODAY}`)
+    .get()
+  const cash = sumBy('نقدي')
+  const wallet = sumBy('فودافون كاش')
+  const creditTotal = sumBy('آجل')
+  const creditPaidNow = db
+    .prepare(`SELECT COALESCE(SUM(paid_amount), 0) AS v FROM sales WHERE ${TODAY} AND payment_method = 'آجل'`)
+    .get().v
+  const debtPayments = db
+    .prepare(`SELECT COALESCE(SUM(amount), 0) AS v FROM customer_payments WHERE ${TODAY}`)
+    .get().v
+
+  return {
+    totalSales: all.v,
+    transactions: all.c,
+    cash,
+    wallet,
+    creditNew: creditTotal - creditPaidNow, // الدين الجديد المتكوّن اليوم
+    debtPayments,
+    cashDrawer: cash + creditPaidNow + debtPayments // صافي الكاش في الدرج
   }
 }
 
