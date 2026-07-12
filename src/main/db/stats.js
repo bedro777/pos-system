@@ -16,14 +16,14 @@ export function getDashboardStats() {
 function getTodayStats() {
   const today = db
     .prepare(
-      `SELECT COUNT(*) AS count, COALESCE(SUM(total), 0) AS total
+      `SELECT COUNT(*) AS count, COALESCE(SUM(total - returned_amount), 0) AS total
        FROM sales WHERE date(created_at) = date('now', 'localtime')`
     )
     .get()
 
   const yesterday = db
     .prepare(
-      `SELECT COALESCE(SUM(total), 0) AS total
+      `SELECT COALESCE(SUM(total - returned_amount), 0) AS total
        FROM sales WHERE date(created_at) = date('now', '-1 day', 'localtime')`
     )
     .get()
@@ -53,7 +53,7 @@ function getWeekSales() {
   for (let i = 6; i >= 0; i--) {
     const row = db
       .prepare(
-        `SELECT COALESCE(SUM(total), 0) AS total,
+        `SELECT COALESCE(SUM(total - returned_amount), 0) AS total,
                 strftime('%w', 'now', '-${i} day', 'localtime') AS dow
          FROM sales
          WHERE date(created_at) = date('now', '-${i} day', 'localtime')`

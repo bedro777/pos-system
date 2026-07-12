@@ -10,7 +10,7 @@ import {
   listCategories,
   createCategory
 } from './db/products'
-import { createSale, getDailySales, getInvoices, getInvoiceDetails } from './db/sales'
+import { createSale, getDailySales, getInvoices, getInvoiceDetails, returnInvoice } from './db/sales'
 import { getDashboardStats } from './db/stats'
 import { loginUsers, listUsers, createUser, updateUser, deleteUser, login, loginByName, PERMISSION_KEYS } from './db/auth'
 import { getSettings, updateSettings } from './db/settings'
@@ -88,6 +88,7 @@ ipcMain.handle('sales:daily', (_e, date) => getDailySales(date))
 // ===== الفواتير =====
 ipcMain.handle('invoices:list', (_e, filters) => getInvoices(filters))
 ipcMain.handle('invoices:details', (_e, id) => getInvoiceDetails(id))
+ipcMain.handle('invoices:return', (_e, id, lines) => returnInvoice(id, lines))
 
 // ===== لوحة التحكم =====
 ipcMain.handle('dashboard:stats', () => getDashboardStats())

@@ -14,12 +14,14 @@ import { useToast } from '../hooks/useToast'
 import Toast from '../components/Toast'
 import PaymentModal from '../components/PaymentModal'
 import { fmt } from '../utils/format'
+import { printReceipt } from '../utils/printReceipt'
 
 function CashierPage() {
   const [products, setProducts] = useState([])
   const [search, setSearch] = useState('')
   const [cart, setCart] = useState([])
   const [payOpen, setPayOpen] = useState(false)
+  const [storeName, setStoreName] = useState('كاشير مصر')
   const { toast, showToast } = useToast()
   const searchRef = useRef(null)
 
@@ -30,6 +32,7 @@ function CashierPage() {
 
   useEffect(() => {
     loadProducts()
+    window.api.settings.get().then((s) => setStoreName(s.store_name))
     searchRef.current?.focus()
   }, [])
 
@@ -147,6 +150,9 @@ function CashierPage() {
       setPayOpen(false)
       setCart([])
       showToast(`تم البيع بنجاح — فاتورة #${res.daySeq} (${payment.method})`, 'success')
+      // طباعة الإيصال تلقائيًا
+      const details = await window.api.invoices.details(res.saleId)
+      if (details) printReceipt({ ...details, storeName })
       await loadProducts()
       searchRef.current?.focus()
     } catch (err) {

@@ -25,7 +25,8 @@ const api = {
 
   invoices: {
     list: (filters) => ipcRenderer.invoke('invoices:list', filters),
-    details: (id) => ipcRenderer.invoke('invoices:details', id)
+    details: (id) => ipcRenderer.invoke('invoices:details', id),
+    return: (id, lines) => ipcRenderer.invoke('invoices:return', id, lines)
   },
 
   dashboard: {

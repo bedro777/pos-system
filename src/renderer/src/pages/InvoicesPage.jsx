@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Search, Eye, Printer, Receipt, X, Banknote, Smartphone } from 'lucide-react'
+import { Search, Eye, Printer, Receipt, X, Banknote, Smartphone, RotateCcw } from 'lucide-react'
 import { fmt } from '../utils/format'
+import { printReceipt } from '../utils/printReceipt'
 import { useToast } from '../hooks/useToast'
 import Toast from '../components/Toast'
 import Modal from '../components/Modal'
@@ -20,7 +20,8 @@ function InvoicesPage() {
   const [to, setTo] = useState(todayStr())
   const [rows, setRows] = useState([])
   const [details, setDetails] = useState(null)
-  const [receipt, setReceipt] = useState(null)
+  const [returnMode, setReturnMode] = useState(false)
+  const [retQty, setRetQty] = useState({})
   const [storeName, setStoreName] = useState('كاشير مصر')
   const { toast, showToast } = useToast()
 
@@ -38,19 +39,48 @@ function InvoicesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, from, to])
 
-  // الطباعة تشتغل بعد ما الإيصال يترسم
-  useEffect(() => {
-    if (!receipt) return
-    const t = setTimeout(() => window.print(), 80)
-    return () => clearTimeout(t)
-  }, [receipt])
-
   async function openDetails(id) {
+    setReturnMode(false)
+    setRetQty({})
     setDetails(await window.api.invoices.details(id))
   }
 
   function printInvoice(data) {
-    setReceipt({ ...data, storeName })
+    printReceipt({ ...data, storeName })
+  }
+
+  function setQty(itemId, val, max) {
+    const q = Math.max(0, Math.min(Number(val) || 0, max))
+    setRetQty((m) => ({ ...m, [itemId]: q }))
+  }
+
+  function returnAll() {
+    const m = {}
+    details.items.forEach((it) => {
+      m[it.id] = it.quantity - it.returned_qty
+    })
+    setRetQty(m)
+  }
+
+  async function confirmReturn() {
+    const lines = details.items
+      .map((it) => ({ itemId: it.id, qty: retQty[it.id] || 0 }))
+      .filter((l) => l.qty > 0)
+    if (lines.length === 0) {
+      showToast('اختر الكمية المراد استرجاعها', 'error')
+      return
+    }
+    try {
+      await window.api.invoices.return(details.id, lines)
+      showToast('تم الاسترجاع بنجاح', 'success')
+      const fresh = await window.api.invoices.details(details.id)
+      setDetails(fresh)
+      setReturnMode(false)
+      setRetQty({})
+      await load()
+    } catch (err) {
+      showToast('حصل خطأ أثناء الاسترجاع', 'error')
+    }
   }
 
   return (
@@ -142,63 +172,76 @@ function InvoicesPage() {
             </div>
 
             <div className="invd-items">
-              {details.items.map((it) => (
-                <div className="invd-row" key={it.id}>
-                  <span className="invd-name">{it.product_name}</span>
-                  <span className="invd-qty">{fmt(it.unit_price)} × {it.quantity}</span>
-                  <span className="invd-line">{fmt(it.line_total)}</span>
-                </div>
-              ))}
+              {details.items.map((it) => {
+                const remaining = it.quantity - it.returned_qty
+                return (
+                  <div className="invd-row" key={it.id}>
+                    <span className="invd-name">
+                      {it.product_name}
+                      {it.returned_qty > 0 && (
+                        <span className="ret-tag">مسترجع: {it.returned_qty}</span>
+                      )}
+                    </span>
+                    {returnMode ? (
+                      <div className="ret-controls">
+                        <input
+                          type="number"
+                          min="0"
+                          max={remaining}
+                          value={retQty[it.id] || 0}
+                          disabled={remaining <= 0}
+                          onChange={(e) => setQty(it.id, e.target.value, remaining)}
+                        />
+                        <span className="ret-max">/ {remaining}</span>
+                      </div>
+                    ) : (
+                      <>
+                        <span className="invd-qty">{fmt(it.unit_price)} × {it.quantity}</span>
+                        <span className="invd-line">{fmt(it.line_total)}</span>
+                      </>
+                    )}
+                  </div>
+                )
+              })}
             </div>
 
             <div className="invd-total">
               <span>الإجمالي</span>
               <strong>{fmt(details.total)} ج.م</strong>
             </div>
+            {details.returned_amount > 0 && (
+              <div className="invd-pay" style={{ color: 'var(--danger)' }}>
+                مسترجع: {fmt(details.returned_amount)} ج.م
+              </div>
+            )}
             <div className="invd-pay">طريقة الدفع: {details.payment_method}</div>
 
-            <div className="invd-actions">
-              <button className="btn-primary" onClick={() => printInvoice(details)}>
-                <Printer size={16} /> إعادة طباعة
-              </button>
-            </div>
+            {returnMode ? (
+              <div className="invd-actions">
+                <button className="btn-secondary" onClick={() => setReturnMode(false)}>إلغاء</button>
+                <button className="btn-secondary" onClick={returnAll}>استرجاع الكل</button>
+                <button className="btn-danger" onClick={confirmReturn}>تأكيد الاسترجاع</button>
+              </div>
+            ) : (
+              <div className="invd-actions">
+                <button className="btn-primary" onClick={() => printInvoice(details)}>
+                  <Printer size={16} /> إعادة طباعة
+                </button>
+                <button
+                  className="btn-return"
+                  disabled={details.status === 'returned'}
+                  onClick={() => setReturnMode(true)}
+                >
+                  <RotateCcw size={16} /> استرجاع
+                </button>
+              </div>
+            )}
           </div>
         )}
       </Modal>
 
-      {receipt && <ReceiptPrint data={receipt} />}
       <Toast toast={toast} />
     </div>
-  )
-}
-
-// إيصال الطباعة (بيتطبع فقط)
-function ReceiptPrint({ data }) {
-  return createPortal(
-    <div className="print-receipt">
-      <div className="rc-store">{data.storeName}</div>
-      <div className="rc-line">فاتورة رقم: {data.day_seq}</div>
-      <div className="rc-line">{new Date(data.created_at + 'Z').toLocaleString('ar-EG')}</div>
-      <div className="rc-sep" />
-      {data.items.map((it) => (
-        <div className="rc-item" key={it.id}>
-          <div className="rc-item-name">{it.product_name}</div>
-          <div className="rc-item-row">
-            <span>{fmt(it.unit_price)} × {it.quantity}</span>
-            <span>{fmt(it.line_total)}</span>
-          </div>
-        </div>
-      ))}
-      <div className="rc-sep" />
-      <div className="rc-total">
-        <span>الإجمالي</span>
-        <span>{fmt(data.total)} ج.م</span>
-      </div>
-      <div className="rc-pay">{data.payment_method}</div>
-      <div className="rc-sep" />
-      <div className="rc-thanks">شكرًا لزيارتكم 🙏</div>
-    </div>,
-    document.body
   )
 }
 

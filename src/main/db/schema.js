@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS sales (
   payment_type TEXT NOT NULL DEFAULT 'cash',
   paid_amount REAL,
   status TEXT NOT NULL DEFAULT 'paid',
+  returned_amount REAL NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

@@ -88,6 +88,57 @@ export function getInvoiceDetails(id) {
   return { ...sale, items }
 }
 
+/**
+ * استرجاع أصناف من فاتورة (كلي أو جزئي).
+ * lines: [{ itemId, qty }] — بيرجّع الكميات للمخزون ويحدّث حالة الفاتورة.
+ */
+export function returnInvoice(saleId, lines) {
+  const sale = db.prepare('SELECT * FROM sales WHERE id = ?').get(saleId)
+  if (!sale) throw new Error('الفاتورة غير موجودة')
+
+  const run = db.transaction((lines) => {
+    let returnedValue = 0
+
+    for (const line of lines) {
+      const qty = Number(line.qty) || 0
+      if (qty <= 0) continue
+      const item = db.prepare('SELECT * FROM sale_items WHERE id = ? AND sale_id = ?').get(line.itemId, saleId)
+      if (!item) continue
+      const remaining = item.quantity - item.returned_qty
+      const take = Math.min(qty, remaining)
+      if (take <= 0) continue
+
+      db.prepare('UPDATE sale_items SET returned_qty = returned_qty + ? WHERE id = ?').run(take, item.id)
+      db.prepare(
+        "UPDATE products SET quantity = quantity + ?, updated_at = datetime('now') WHERE id = ?"
+      ).run(take, item.product_id)
+      db.prepare(
+        "INSERT INTO stock_movements (product_id, change_qty, reason) VALUES (?, ?, 'استرجاع')"
+      ).run(item.product_id, take)
+
+      returnedValue += item.unit_price * take
+    }
+
+    // تحديث المبلغ المسترجع والحالة
+    const totals = db
+      .prepare(
+        'SELECT COALESCE(SUM(quantity),0) AS q, COALESCE(SUM(returned_qty),0) AS r FROM sale_items WHERE sale_id = ?'
+      )
+      .get(saleId)
+    let status = 'paid'
+    if (totals.r >= totals.q && totals.r > 0) status = 'returned'
+    else if (totals.r > 0) status = 'partial'
+
+    db.prepare(
+      'UPDATE sales SET returned_amount = returned_amount + ?, status = ? WHERE id = ?'
+    ).run(returnedValue, status, saleId)
+
+    return { status, returnedValue }
+  })
+
+  return run(lines)
+}
+
 export function getDailySales(date) {
   return db
     .prepare(`SELECT * FROM sales WHERE date(created_at) = date(?) ORDER BY created_at DESC`)
