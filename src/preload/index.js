@@ -72,6 +72,10 @@ const api = {
   backup: {
     now: () => ipcRenderer.invoke('backup:now'),
     restore: () => ipcRenderer.invoke('backup:restore')
+  },
+
+  notifications: {
+    get: () => ipcRenderer.invoke('notifications:get')
   }
 }
 

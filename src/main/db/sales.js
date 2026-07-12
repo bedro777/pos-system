@@ -46,6 +46,23 @@ export function createSale(items, payment = {}) {
     const saleInfo = insertSale.run(daySeq, total, method, type, paidAmount, customerId)
     const saleId = Number(saleInfo.lastInsertRowid)
 
+    // توزيع قيمة الفاتورة على طرق الدفع (يدعم المقسّم)
+    let splits = payment.splits
+    if (!splits || splits.length === 0) {
+      if (type === 'credit') {
+        splits = []
+        if (paidAmount > 0) splits.push({ method: 'نقدي', amount: paidAmount })
+        const owed = total - paidAmount
+        if (owed > 0) splits.push({ method: 'آجل', amount: owed })
+      } else {
+        splits = [{ method, amount: total }]
+      }
+    }
+    const insPay = db.prepare('INSERT INTO sale_payments (sale_id, method, amount) VALUES (?, ?, ?)')
+    for (const s of splits) {
+      if (s.amount > 0) insPay.run(saleId, s.method, s.amount)
+    }
+
     for (const item of items) {
       const lineTotal = item.unitPrice * item.quantity
       insertItem.run(saleId, item.productId, item.name, item.unitPrice, item.quantity, lineTotal, item.isWeight ? 1 : 0)

@@ -77,6 +77,15 @@ CREATE TABLE IF NOT EXISTS sale_items (
   is_weight INTEGER NOT NULL DEFAULT 0
 );
 
+-- توزيع قيمة كل فاتورة على طرق الدفع (نقدي/فودافون/آجل) — يدعم الدفع المقسّم
+CREATE TABLE IF NOT EXISTS sale_payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sale_id INTEGER NOT NULL REFERENCES sales(id),
+  method TEXT NOT NULL,
+  amount REAL NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- المستخدمين (مدير/كاشير) مع الصلاحيات
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

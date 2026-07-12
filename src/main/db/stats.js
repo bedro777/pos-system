@@ -14,36 +14,30 @@ export function getDashboardStats() {
   }
 }
 
-// توزيع طرق الدفع (كل المبيعات، صافي المرتجع)
+// توزيع طرق الدفع من جدول المدفوعات (نقدي/فودافون/آجل، يدعم المقسّم)
 function getPaymentBreakdown() {
   return db
     .prepare(
-      `SELECT payment_method AS method, COALESCE(SUM(total - returned_amount), 0) AS value
-       FROM sales GROUP BY payment_method HAVING value > 0 ORDER BY value DESC`
+      `SELECT method, COALESCE(SUM(amount), 0) AS value
+       FROM sale_payments GROUP BY method HAVING value > 0 ORDER BY value DESC`
     )
     .all()
 }
 
-// ملخص اليوم (بيانات حقيقية)
+// ملخص اليوم (بيانات حقيقية من جدول المدفوعات)
 function getTodaySummary() {
   const TODAY = "date(created_at) = date('now', 'localtime')"
-  const sumBy = (method) =>
+  const payBy = (method) =>
     db
-      .prepare(
-        `SELECT COALESCE(SUM(total - returned_amount), 0) AS v FROM sales
-         WHERE ${TODAY} AND payment_method = ?`
-      )
+      .prepare(`SELECT COALESCE(SUM(amount), 0) AS v FROM sale_payments WHERE ${TODAY} AND method = ?`)
       .get(method).v
 
   const all = db
     .prepare(`SELECT COUNT(*) AS c, COALESCE(SUM(total - returned_amount), 0) AS v FROM sales WHERE ${TODAY}`)
     .get()
-  const cash = sumBy('نقدي')
-  const wallet = sumBy('فودافون كاش')
-  const creditTotal = sumBy('آجل')
-  const creditPaidNow = db
-    .prepare(`SELECT COALESCE(SUM(paid_amount), 0) AS v FROM sales WHERE ${TODAY} AND payment_method = 'آجل'`)
-    .get().v
+  const cash = payBy('نقدي')
+  const wallet = payBy('فودافون كاش')
+  const creditNew = payBy('آجل')
   const debtPayments = db
     .prepare(`SELECT COALESCE(SUM(amount), 0) AS v FROM customer_payments WHERE ${TODAY}`)
     .get().v
@@ -53,9 +47,9 @@ function getTodaySummary() {
     transactions: all.c,
     cash,
     wallet,
-    creditNew: creditTotal - creditPaidNow, // الدين الجديد المتكوّن اليوم
+    creditNew,
     debtPayments,
-    cashDrawer: cash + creditPaidNow + debtPayments // صافي الكاش في الدرج
+    cashDrawer: cash + debtPayments // صافي الكاش في الدرج (نقدي + سداد ديون)
   }
 }
 

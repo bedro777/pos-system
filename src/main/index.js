@@ -13,6 +13,7 @@ import {
 import { createSale, getDailySales, getInvoices, getInvoiceDetails, returnInvoice } from './db/sales'
 import { getDashboardStats } from './db/stats'
 import { backupNow, autoBackup, restoreBackup } from './backup'
+import { getNotifications } from './db/notifications'
 import { loginUsers, listUsers, createUser, updateUser, deleteUser, login, loginByName, PERMISSION_KEYS } from './db/auth'
 import { getSettings, updateSettings } from './db/settings'
 import { getInventorySummary, addStock, stocktake, getMovements } from './db/inventory'
@@ -132,6 +133,9 @@ ipcMain.handle('inventory:summary', () => getInventorySummary())
 ipcMain.handle('inventory:addStock', (_e, id, qty, price) => addStock(id, qty, price))
 ipcMain.handle('inventory:stocktake', (_e, id, actual) => stocktake(id, actual))
 ipcMain.handle('inventory:movements', (_e, id) => getMovements(id))
+
+// ===== التنبيهات =====
+ipcMain.handle('notifications:get', () => getNotifications())
 
 // ===== النسخ الاحتياطي =====
 ipcMain.handle('backup:now', () => backupNow(mainWindow))

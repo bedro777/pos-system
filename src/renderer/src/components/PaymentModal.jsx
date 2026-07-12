@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Banknote, Smartphone, Clock, Wallet, User } from 'lucide-react'
+import { Banknote, Smartphone, Clock, Wallet, User, Split as SplitIcon } from 'lucide-react'
 import Modal from './Modal'
 import { fmt } from '../utils/format'
 
@@ -8,6 +8,8 @@ function PaymentModal({ open, total, onConfirm, onClose }) {
   const [payType, setPayType] = useState('cash')
   const [method, setMethod] = useState('نقدي')
   const [paid, setPaid] = useState('')
+  const [splitCash, setSplitCash] = useState('')
+  const [splitWallet, setSplitWallet] = useState('')
 
   // الآجل
   const [creditKind, setCreditKind] = useState('full') // full | partial
@@ -22,6 +24,8 @@ function PaymentModal({ open, total, onConfirm, onClose }) {
       setPayType('cash')
       setMethod('نقدي')
       setPaid(String(total.toFixed(2)))
+      setSplitCash('')
+      setSplitWallet('')
       setCreditKind('full')
       setPartialPaid('')
       setCustName('')
@@ -47,6 +51,13 @@ function PaymentModal({ open, total, onConfirm, onClose }) {
   const change = paidNum - total
   const enough = paidNum >= total
 
+  // الدفع المقسّم
+  const cashPart = parseFloat(splitCash) || 0
+  const walletPart = parseFloat(splitWallet) || 0
+  const splitSum = cashPart + walletPart
+  const splitValid = Math.abs(splitSum - total) < 0.01
+  const cashOk = method === 'مقسّم' ? splitValid : enough
+
   const partialNum = parseFloat(partialPaid) || 0
   const paidNow = creditKind === 'full' ? 0 : partialNum
   const remaining = total - paidNow
@@ -60,8 +71,20 @@ function PaymentModal({ open, total, onConfirm, onClose }) {
 
   function confirm() {
     if (payType === 'cash') {
-      if (!enough) return
-      onConfirm({ method, type: 'cash', paidAmount: paidNum })
+      if (!cashOk) return
+      if (method === 'مقسّم') {
+        onConfirm({
+          method: 'مقسّم',
+          type: 'cash',
+          paidAmount: total,
+          splits: [
+            { method: 'نقدي', amount: cashPart },
+            { method: 'فودافون كاش', amount: walletPart }
+          ]
+        })
+      } else {
+        onConfirm({ method, type: 'cash', paidAmount: paidNum, splits: [{ method, amount: total }] })
+      }
     } else {
       if (!creditValid) return
       onConfirm({
@@ -94,30 +117,47 @@ function PaymentModal({ open, total, onConfirm, onClose }) {
 
         {payType === 'cash' ? (
           <>
-            <div className="pay-methods">
+            <div className="pay-methods pay-methods-3">
               <button className={`pay-method ${method === 'نقدي' ? 'sel' : ''}`} onClick={() => setMethod('نقدي')}>
-                <Banknote size={20} /> نقدي
+                <Banknote size={18} /> نقدي
               </button>
               <button className={`pay-method ${method === 'فودافون كاش' ? 'sel' : ''}`} onClick={() => setMethod('فودافون كاش')}>
-                <Smartphone size={20} /> فودافون كاش
+                <Smartphone size={18} /> فودافون
+              </button>
+              <button className={`pay-method ${method === 'مقسّم' ? 'sel' : ''}`} onClick={() => setMethod('مقسّم')}>
+                <SplitIcon size={18} /> مقسّم
               </button>
             </div>
 
-            <label className="fld-label" style={{ marginBottom: 8 }}>المبلغ المدفوع</label>
-            <input
-              className="pay-input"
-              type="number"
-              step="0.01"
-              value={paid}
-              onChange={(e) => setPaid(e.target.value)}
-              autoFocus
-              onFocus={(e) => e.target.select()}
-            />
-
-            <div className={`pay-change ${enough ? '' : 'short'}`}>
-              <span>{enough ? 'المتبقي (الباقي للعميل)' : 'ناقص'}</span>
-              <strong>{fmt(Math.abs(change))} ج.م</strong>
-            </div>
+            {method === 'مقسّم' ? (
+              <>
+                <label className="fld-label" style={{ marginBottom: 8 }}>نقدي</label>
+                <input className="pay-input" type="number" step="0.01" value={splitCash} onChange={(e) => setSplitCash(e.target.value)} placeholder="0.00" autoFocus />
+                <label className="fld-label" style={{ margin: '12px 0 8px' }}>فودافون كاش</label>
+                <input className="pay-input" type="number" step="0.01" value={splitWallet} onChange={(e) => setSplitWallet(e.target.value)} placeholder="0.00" />
+                <div className={`pay-change ${splitValid ? '' : 'short'}`}>
+                  <span>{splitValid ? 'مظبوط ✓' : splitSum > total ? 'زيادة' : 'باقي'}</span>
+                  <strong>{fmt(Math.abs(total - splitSum))} ج.م</strong>
+                </div>
+              </>
+            ) : (
+              <>
+                <label className="fld-label" style={{ marginBottom: 8 }}>المبلغ المدفوع</label>
+                <input
+                  className="pay-input"
+                  type="number"
+                  step="0.01"
+                  value={paid}
+                  onChange={(e) => setPaid(e.target.value)}
+                  autoFocus
+                  onFocus={(e) => e.target.select()}
+                />
+                <div className={`pay-change ${enough ? '' : 'short'}`}>
+                  <span>{enough ? 'المتبقي (الباقي للعميل)' : 'ناقص'}</span>
+                  <strong>{fmt(Math.abs(change))} ج.م</strong>
+                </div>
+              </>
+            )}
           </>
         ) : (
           <>
@@ -188,7 +228,7 @@ function PaymentModal({ open, total, onConfirm, onClose }) {
           <button className="btn-secondary" onClick={onClose}>إلغاء</button>
           <button
             className="btn-pay-confirm"
-            disabled={payType === 'cash' ? !enough : !creditValid}
+            disabled={payType === 'cash' ? !cashOk : !creditValid}
             onClick={confirm}
           >
             {payType === 'cash' ? 'تأكيد الدفع' : 'تأكيد الآجل'}

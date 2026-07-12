@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Bell, MessageSquare, Headphones, LogOut, ShoppingCart } from 'lucide-react'
+import { Headphones, LogOut, ShoppingCart, Sun, Moon } from 'lucide-react'
 import { SECTIONS, MENU_ORDER, ROLE_LABEL } from './sections'
 import DashboardPage from './pages/DashboardPage'
 import CashierPage from './pages/CashierPage'
@@ -9,6 +9,7 @@ import InvoicesPage from './pages/InvoicesPage'
 import DebtsPage from './pages/DebtsPage'
 import SettingsPage from './pages/SettingsPage'
 import LoginScreen from './pages/LoginScreen'
+import NotificationsBell from './components/NotificationsBell'
 
 const TITLES = {
   dashboard: 'لوحة التحكم',
@@ -31,16 +32,41 @@ function App() {
   const [user, setUser] = useState(null)
   const [settings, setSettings] = useState({ store_name: 'كاشير مصر', phone: '' })
   const [page, setPage] = useState('cashier')
+  const [theme, setTheme] = useState(() => localStorage.getItem('pos_theme') || 'light')
+  const [notifs, setNotifs] = useState(null)
 
   function loadSettings() {
     window.api.settings.get().then(setSettings)
+  }
+  function loadNotifs() {
+    window.api.notifications.get().then(setNotifs)
   }
 
   useEffect(() => {
     loadSettings()
   }, [])
 
-  // القائمة المتاحة حسب صلاحيات المستخدم
+  // تطبيق الوضع الليلي/النهاري
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('pos_theme', theme)
+  }, [theme])
+
+  // إلغاء تغيير أرقام الخانات بعجلة الماوس
+  useEffect(() => {
+    function onWheel() {
+      const el = document.activeElement
+      if (el && el.tagName === 'INPUT' && el.type === 'number') el.blur()
+    }
+    document.addEventListener('wheel', onWheel, { passive: true })
+    return () => document.removeEventListener('wheel', onWheel)
+  }, [])
+
+  // تحديث التنبيهات عند الدخول وعند تغيير الصفحة
+  useEffect(() => {
+    if (user) loadNotifs()
+  }, [user, page])
+
   const menu = useMemo(
     () => MENU_ORDER.filter((key) => hasAccess(user, key)).map((key) => ({ key, ...SECTIONS[key] })),
     [user]
@@ -48,13 +74,8 @@ function App() {
 
   function handleLogin(u) {
     setUser(u)
-    // أول صفحة متاحة (نفضّل نقطة البيع)
     const first = MENU_ORDER.find((k) => hasAccess(u, k) && !SECTIONS[k].soon) || 'cashier'
     setPage(first)
-  }
-
-  function logout() {
-    setUser(null)
   }
 
   if (!user) {
@@ -101,12 +122,13 @@ function App() {
         <header className="topbar">
           <span className="topbar-title">{TITLES[page] || ''}</span>
           <div className="topbar-actions">
-            <button className="topbar-icon">
-              <Bell size={18} strokeWidth={1.9} />
-              <span className="topbar-badge">3</span>
-            </button>
-            <button className="topbar-icon">
-              <MessageSquare size={18} strokeWidth={1.9} />
+            <NotificationsBell data={notifs} onRefresh={loadNotifs} onGoTo={setPage} />
+            <button
+              className="topbar-icon"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              title={theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'}
+            >
+              {theme === 'dark' ? <Sun size={18} strokeWidth={1.9} /> : <Moon size={18} strokeWidth={1.9} />}
             </button>
             <div className="topbar-user">
               <span className="avatar">{user.name.charAt(0)}</span>
@@ -115,7 +137,7 @@ function App() {
                 <small>{ROLE_LABEL[user.role]}</small>
               </div>
             </div>
-            <button className="topbar-icon logout" onClick={logout} title="تسجيل خروج">
+            <button className="topbar-icon logout" onClick={() => setUser(null)} title="تسجيل خروج">
               <LogOut size={18} strokeWidth={1.9} />
             </button>
           </div>
@@ -128,9 +150,7 @@ function App() {
           {page === 'inventory' && <InventoryPage />}
           {page === 'invoices' && <InvoicesPage />}
           {page === 'debts' && <DebtsPage />}
-          {page === 'settings' && (
-            <SettingsPage currentUser={user} onSettingsChange={loadSettings} />
-          )}
+          {page === 'settings' && <SettingsPage currentUser={user} onSettingsChange={loadSettings} />}
         </div>
       </div>
     </div>

@@ -46,6 +46,27 @@ function migrate() {
   addColumnIfMissing('sale_items', 'returned_qty', 'REAL NOT NULL DEFAULT 0')
   addColumnIfMissing('sale_items', 'is_weight', 'INTEGER NOT NULL DEFAULT 0')
 
+  // تعبئة جدول توزيع الدفع من الفواتير القديمة (مرة واحدة)
+  const noPayments = db.prepare('SELECT COUNT(*) AS c FROM sale_payments').get().c === 0
+  const hasSales = db.prepare('SELECT COUNT(*) AS c FROM sales').get().c > 0
+  if (noPayments && hasSales) {
+    const sales = db.prepare('SELECT id, total, returned_amount, paid_amount, payment_method, payment_type FROM sales').all()
+    const ins = db.prepare('INSERT INTO sale_payments (sale_id, method, amount) VALUES (?, ?, ?)')
+    const fill = db.transaction(() => {
+      for (const s of sales) {
+        const paid = s.paid_amount == null ? s.total : s.paid_amount
+        if (s.payment_type === 'credit') {
+          if (paid > 0) ins.run(s.id, 'نقدي', paid)
+          const owed = s.total - (s.returned_amount || 0) - paid
+          if (owed > 0) ins.run(s.id, 'آجل', owed)
+        } else {
+          ins.run(s.id, s.payment_method || 'نقدي', s.total)
+        }
+      }
+    })
+    fill()
+  }
+
   // تعبئة الترقيم اليومي للفواتير القديمة (رقم متسلسل داخل كل يوم)
   if (addedDaySeq) {
     db.exec(`
