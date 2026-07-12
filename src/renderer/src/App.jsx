@@ -1,38 +1,54 @@
 import { useState } from 'react'
+import {
+  LayoutDashboard,
+  ShoppingCart,
+  Boxes,
+  ReceiptText,
+  Package,
+  Wallet,
+  Settings,
+  Bell,
+  MessageSquare,
+  Headphones
+} from 'lucide-react'
 import DashboardPage from './pages/DashboardPage'
 import CashierPage from './pages/CashierPage'
 import ProductsPage from './pages/ProductsPage'
 
 const MENU = [
-  { key: 'dashboard', icon: '📊', label: 'لوحة التحكم' },
-  { key: 'cashier', icon: '🧾', label: 'البيع' },
-  { key: 'inventory', icon: '📋', label: 'المخزون', soon: true },
-  { key: 'invoices', icon: '📄', label: 'الفواتير', soon: true },
-  { key: 'products', icon: '📦', label: 'المنتجات' },
-  { key: 'debts', icon: '💳', label: 'الديون', soon: true },
-  { key: 'settings', icon: '⚙️', label: 'الإعدادات', soon: true }
+  { key: 'cashier', Icon: ShoppingCart, label: 'نقطة البيع' },
+  { key: 'dashboard', Icon: LayoutDashboard, label: 'لوحة التحكم' },
+  { key: 'products', Icon: Package, label: 'المنتجات' },
+  { key: 'inventory', Icon: Boxes, label: 'المخزون', soon: true },
+  { key: 'invoices', Icon: ReceiptText, label: 'الفواتير', soon: true },
+  { key: 'debts', Icon: Wallet, label: 'الديون', soon: true },
+  { key: 'settings', Icon: Settings, label: 'الإعدادات', soon: true }
 ]
 
 const TITLES = {
   dashboard: 'أهلاً بيك، أدمن 👋',
-  cashier: 'البيع',
+  cashier: 'نقطة البيع',
   products: 'المنتجات والمخزون'
 }
 
 function App() {
-  const [page, setPage] = useState('dashboard')
+  const [page, setPage] = useState('cashier')
 
   return (
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <span className="logo">🛒</span>
+          <span className="brand-logo">
+            <ShoppingCart size={20} strokeWidth={2.2} />
+          </span>
           <div className="brand-text">
             <b>كاشير مصر</b>
             <small>نقطة بيع</small>
           </div>
         </div>
+
         <nav className="menu">
+          <span className="menu-label">الرئيسية</span>
           {MENU.map((item) => (
             <button
               key={item.key}
@@ -41,13 +57,15 @@ function App() {
               disabled={item.soon}
               title={item.soon ? 'قريبًا' : ''}
             >
-              <span className="menu-icon">{item.icon}</span>
+              <item.Icon className="menu-icon" size={20} strokeWidth={1.9} />
               <span>{item.label}</span>
+              {item.soon && <span className="soon-tag">قريبًا</span>}
             </button>
           ))}
         </nav>
+
         <div className="sidebar-help">
-          <span>🎧</span>
+          <Headphones size={18} strokeWidth={1.9} />
           <span>محتاج مساعدة؟ تواصل معنا</span>
         </div>
       </aside>
@@ -57,9 +75,12 @@ function App() {
           <span className="topbar-title">{TITLES[page] || ''}</span>
           <div className="topbar-actions">
             <button className="topbar-icon">
-              🔔<span className="topbar-badge">3</span>
+              <Bell size={18} strokeWidth={1.9} />
+              <span className="topbar-badge">3</span>
             </button>
-            <button className="topbar-icon">💬</button>
+            <button className="topbar-icon">
+              <MessageSquare size={18} strokeWidth={1.9} />
+            </button>
             <div className="topbar-user">
               <span className="avatar">أ</span>
               <span>أدمن</span>
