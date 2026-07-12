@@ -2631,6 +2631,40 @@ td {
 .btn-mini.primary:hover {
   filter: brightness(0.97);
 }
+.btn-mini.pay {
+  background: var(--success-bg);
+  color: var(--success);
+  border-color: transparent;
+}
+.btn-mini.pay:hover {
+  filter: brightness(0.96);
+  color: var(--success);
+}
+
+.debt-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.invd-sub {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+/* صف الفاتورة القابل للضغط في تفاصيل العميل */
+.cust-row.clickable {
+  width: 100%;
+  border: none;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.cust-row.clickable:hover {
+  background: var(--blue-bg);
+}
 
 /* نوافذ المخزون */
 .inv-modal {
