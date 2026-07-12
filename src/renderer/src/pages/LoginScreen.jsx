@@ -82,8 +82,10 @@ function LoginScreen({ storeName, onLogin }) {
                 onClick={() => selectUser(u.id)}
               >
                 <span className={`ut-avatar ${u.role}`}>{u.name.charAt(0)}</span>
-                <span className="ut-name">{u.name}</span>
-                <span className="ut-role">{ROLE_LABEL[u.role] || u.role}</span>
+                <span className="ut-text">
+                  <span className="ut-name">{u.name}</span>
+                  <span className="ut-role">{ROLE_LABEL[u.role] || u.role}</span>
+                </span>
               </button>
             ))}
           </div>

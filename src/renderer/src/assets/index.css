@@ -1587,14 +1587,14 @@ td {
 .login-form-side {
   flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px;
+  overflow-y: auto;
+  padding: 28px 40px;
 }
 
 .login-form {
   width: 100%;
   max-width: 380px;
+  margin: auto;
   animation: riseIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -1617,49 +1617,58 @@ td {
 }
 
 .user-tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin-bottom: 22px;
+  max-height: 224px;
+  overflow-y: auto;
+  padding-inline-end: 2px;
 }
 
 .user-tile {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 16px 10px;
+  gap: 12px;
+  padding: 10px 14px;
   border: 1.5px solid var(--border);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--card);
   cursor: pointer;
   font-family: inherit;
-  transition: border-color 0.18s, transform 0.18s, box-shadow 0.18s, background 0.18s;
+  text-align: start;
+  transition: border-color 0.16s, box-shadow 0.16s, background 0.16s;
 }
 .user-tile:hover {
   border-color: #c7d2fe;
-  transform: translateY(-2px);
+  background: var(--bg);
 }
 .user-tile.sel {
   border-color: var(--primary);
   background: var(--blue-bg);
-  box-shadow: 0 8px 20px -8px rgba(79, 70, 229, 0.4);
+  box-shadow: 0 6px 16px -8px rgba(79, 70, 229, 0.4);
 }
 
 .ut-avatar {
-  width: 46px;
-  height: 46px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 800;
   color: #fff;
   background: var(--accent-grad);
+  flex-shrink: 0;
 }
 .ut-avatar.manager {
   background: linear-gradient(135deg, #10b981, #059669);
+}
+.ut-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 .ut-name {
   font-size: 14px;
