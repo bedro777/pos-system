@@ -3,8 +3,6 @@ import {
   Search,
   ScanLine,
   Package,
-  ReceiptText,
-  ShoppingBag,
   X,
   Minus,
   Plus,
@@ -50,13 +48,13 @@ function CashierPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cart, search])
 
-  // فلترة المنتجات: مفيش نتائج غير لما المستخدم يكتب/يمسح باركود أو اسم
-  const filtered = useMemo(() => {
+  // نتائج البحث بالاسم/الباركود (تظهر في قائمة منسدلة)
+  const results = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return []
-    return products.filter(
-      (p) => p.name.toLowerCase().includes(q) || (p.barcode && p.barcode.includes(q))
-    )
+    return products
+      .filter((p) => p.name.toLowerCase().includes(q) || (p.barcode && p.barcode.includes(q)))
+      .slice(0, 6)
   }, [search, products])
 
   function addToCart(product) {
@@ -75,7 +73,7 @@ function CashierPage() {
           i.productId === product.id ? { ...i, quantity: i.quantity + 1 } : i
         )
       }
-      // أحدث منتج يتحط في أول القائمة (فوق) عشان الكاشير يشوفه على طول
+      // أحدث منتج يتحط فوق
       return [
         {
           productId: product.id,
@@ -89,19 +87,21 @@ function CashierPage() {
     })
   }
 
-  // البحث/الباركود: لو دوست Enter وفيه باركود مطابق يتضاف على طول
+  function pickProduct(product) {
+    addToCart(product)
+    setSearch('')
+    searchRef.current?.focus()
+  }
+
+  // Enter: باركود مطابق أو أول نتيجة
   function handleSubmit(e) {
     e.preventDefault()
     const code = search.trim()
     if (!code) return
     const exact = products.find((p) => p.barcode === code)
-    if (exact) {
-      addToCart(exact)
-      setSearch('')
-    } else if (filtered.length === 1) {
-      addToCart(filtered[0])
-      setSearch('')
-    }
+    if (exact) return pickProduct(exact)
+    if (results.length > 0) return pickProduct(results[0])
+    showToast('مفيش منتج بالباركود أو الاسم ده', 'error')
   }
 
   function changeQty(productId, delta) {
@@ -139,7 +139,7 @@ function CashierPage() {
         }))
       )
       setCart([])
-      showToast(`✅ تم البيع بنجاح — فاتورة #${res.saleId} بإجمالي ${fmt(res.total)} ج.م`, 'success')
+      showToast(`تم البيع بنجاح — فاتورة #${res.saleId} بإجمالي ${fmt(res.total)} ج.م`, 'success')
       await loadProducts()
       searchRef.current?.focus()
     } catch (err) {
@@ -149,114 +149,107 @@ function CashierPage() {
 
   return (
     <div className="cashier">
-      {/* ===== منطقة المنتجات + البحث ===== */}
-      <div className="cashier-products">
+      {/* ===== المنطقة الرئيسية: بحث + جدول ===== */}
+      <div className="cashier-main">
         <form onSubmit={handleSubmit} className="cashier-search">
           <Search className="search-ico" size={18} />
           <input
             ref={searchRef}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="ابحث بالاسم أو الباركود..."
+            placeholder="امسح الباركود أو ابحث بالاسم..."
           />
+          {results.length > 0 && (
+            <div className="search-dropdown">
+              {results.map((p) => (
+                <button type="button" key={p.id} className="dropdown-item" onClick={() => pickProduct(p)}>
+                  <span className="di-icon">
+                    <Package size={17} strokeWidth={1.9} />
+                  </span>
+                  <span className="di-name">{p.name}</span>
+                  <span className={`di-stock ${p.quantity <= 0 ? 'out' : ''}`}>
+                    {p.quantity > 0 ? `متوفر: ${p.quantity}` : 'نفد'}
+                  </span>
+                  <span className="di-price">{fmt(p.sale_price)} ج.م</span>
+                </button>
+              ))}
+            </div>
+          )}
         </form>
 
-        <div className="product-grid">
-          {filtered.map((p) => (
-            <button
-              key={p.id}
-              className={`product-card ${p.quantity <= 0 ? 'out' : ''}`}
-              onClick={() => addToCart(p)}
-              disabled={p.quantity <= 0}
-            >
-              <div className="pc-emoji">
-                <Package size={22} strokeWidth={1.9} />
+        <div className="invoice-table-wrap">
+          <table className="invoice-table">
+            <thead>
+              <tr>
+                <th className="col-name">المنتج</th>
+                <th className="col-price">السعر</th>
+                <th className="col-qty">الكمية</th>
+                <th className="col-total">الإجمالي</th>
+                <th className="col-del"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {cart.map((item) => (
+                <tr key={item.productId}>
+                  <td className="col-name">
+                    <div className="ti-cell">
+                      <span className="ti-icon">
+                        <Package size={16} strokeWidth={1.9} />
+                      </span>
+                      {item.name}
+                    </div>
+                  </td>
+                  <td className="col-price">{fmt(item.unitPrice)}</td>
+                  <td className="col-qty">
+                    <div className="qty-stepper">
+                      <button onClick={() => changeQty(item.productId, -1)}>
+                        <Minus size={15} strokeWidth={2.5} />
+                      </button>
+                      <span>{item.quantity}</span>
+                      <button onClick={() => changeQty(item.productId, 1)}>
+                        <Plus size={15} strokeWidth={2.5} />
+                      </button>
+                    </div>
+                  </td>
+                  <td className="col-total">{fmt(item.unitPrice * item.quantity)}</td>
+                  <td className="col-del">
+                    <button className="ii-remove" onClick={() => removeItem(item.productId)}>
+                      <X size={13} strokeWidth={2.5} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {cart.length === 0 && (
+            <div className="invoice-empty">
+              <div className="ie-icon">
+                <ScanLine size={30} strokeWidth={1.7} />
               </div>
-              <div className="pc-name">{p.name}</div>
-              <div className="pc-price">{fmt(p.sale_price)} ج.م</div>
-              <div className={`pc-stock ${p.quantity <= p.low_stock_threshold ? 'low' : ''}`}>
-                {p.quantity > 0 ? `متوفر: ${p.quantity}` : 'نفد المخزون'}
-              </div>
-            </button>
-          ))}
-          {filtered.length === 0 && (
-            <div className="grid-empty">
-              {search.trim() ? (
-                <>
-                  <div className="ge-icon">
-                    <Search size={30} strokeWidth={1.7} />
-                  </div>
-                  مفيش منتج بالباركود أو الاسم ده
-                </>
-              ) : (
-                <>
-                  <div className="ge-icon">
-                    <ScanLine size={30} strokeWidth={1.7} />
-                  </div>
-                  امسح الباركود أو اكتب اسم المنتج
-                  <small>المنتج المطابق هيظهر هنا وتدوس عليه يتضاف للفاتورة</small>
-                </>
-              )}
+              <p>ابدأ بمسح باركود أو البحث عن منتج</p>
+              <small>المنتجات هتتضاف للجدول واحد ورا التاني</small>
             </div>
           )}
         </div>
       </div>
 
-      {/* ===== الفاتورة الحالية ===== */}
-      <div className="invoice-panel">
-        <div className="invoice-header">
-          <span className="invoice-title">
-            <ReceiptText size={18} strokeWidth={2} />
-            الفاتورة الحالية
-          </span>
+      {/* ===== كارت الدفع الجانبي ===== */}
+      <div className="checkout-card">
+        <div className="checkout-head">
+          <span>الفاتورة الحالية</span>
           <span className="invoice-count">{count}</span>
         </div>
-
-        <div className="invoice-body">
-          {cart.length === 0 ? (
-            <div className="invoice-empty">
-              <div className="ie-icon">
-                <ShoppingBag size={26} strokeWidth={1.7} />
-              </div>
-              <p>لا توجد منتجات في الفاتورة</p>
-              <small>ابحث أو دوس على منتج لإضافته</small>
-            </div>
-          ) : (
-            cart.map((item) => (
-              <div className="invoice-item" key={item.productId}>
-                <button className="ii-remove" onClick={() => removeItem(item.productId)}>
-                  <X size={13} strokeWidth={2.5} />
-                </button>
-                <div className="ii-main">
-                  <b>{item.name}</b>
-                  <small>
-                    {fmt(item.unitPrice)} × {item.quantity} ={' '}
-                    <span className="ii-line">{fmt(item.unitPrice * item.quantity)} ج.م</span>
-                  </small>
-                </div>
-                <div className="qty-stepper">
-                  <button onClick={() => changeQty(item.productId, -1)}>
-                    <Minus size={15} strokeWidth={2.5} />
-                  </button>
-                  <span>{item.quantity}</span>
-                  <button onClick={() => changeQty(item.productId, 1)}>
-                    <Plus size={15} strokeWidth={2.5} />
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
+        <div className="checkout-total">
+          <span>الإجمالي</span>
+          <strong>{fmt(total)}</strong>
+          <small>جنيه مصري</small>
         </div>
-
-        <div className="invoice-footer">
-          <div className="total-row">
-            <span>الإجمالي</span>
-            <strong>{fmt(total)} ج.م</strong>
-          </div>
-          <div className="invoice-actions">
-            <button className="btn-pay" disabled={cart.length === 0} onClick={handleCheckout}>
-              <Wallet size={17} strokeWidth={2} /> الدفع
-            </button>
+        <div className="checkout-actions">
+          <button className="btn-pay" disabled={cart.length === 0} onClick={handleCheckout}>
+            <Wallet size={18} strokeWidth={2} /> الدفع (F2)
+          </button>
+          <div className="checkout-sub">
             <button
               className="btn-hold"
               disabled={cart.length === 0}
@@ -267,11 +260,6 @@ function CashierPage() {
             <button className="btn-clear" disabled={cart.length === 0} onClick={() => setCart([])}>
               <Trash2 size={15} strokeWidth={2} /> مسح
             </button>
-          </div>
-          <div className="shortcuts-hint">
-            <span><kbd>F2</kbd> دفع</span>
-            <span><kbd>Esc</kbd> مسح</span>
-            <span><kbd>Enter</kbd> إضافة الباركود</span>
           </div>
         </div>
       </div>
