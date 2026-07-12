@@ -51,12 +51,12 @@ function PaymentModal({ open, total, onConfirm, onClose }) {
   const change = paidNum - total
   const enough = paidNum >= total
 
-  // الدفع المقسّم
+  // الدفع المقسّم — لازم يغطّي المطلوب، والزيادة تبقى فكة للعميل
   const cashPart = parseFloat(splitCash) || 0
   const walletPart = parseFloat(splitWallet) || 0
   const splitSum = cashPart + walletPart
-  const splitValid = Math.abs(splitSum - total) < 0.01
-  const cashOk = method === 'مقسّم' ? splitValid : enough
+  const splitEnough = splitSum >= total - 0.01
+  const cashOk = method === 'مقسّم' ? splitEnough : enough
 
   const partialNum = parseFloat(partialPaid) || 0
   const paidNow = creditKind === 'full' ? 0 : partialNum
@@ -73,13 +73,16 @@ function PaymentModal({ open, total, onConfirm, onClose }) {
     if (payType === 'cash') {
       if (!cashOk) return
       if (method === 'مقسّم') {
+        // الفودافون بياخد قيمته، والنقدي يغطّي الباقي (الزيادة فكة للعميل)
+        const wRec = Math.min(walletPart, total)
+        const cRec = total - wRec
         onConfirm({
           method: 'مقسّم',
           type: 'cash',
           paidAmount: total,
           splits: [
-            { method: 'نقدي', amount: cashPart },
-            { method: 'فودافون كاش', amount: walletPart }
+            { method: 'نقدي', amount: cRec },
+            { method: 'فودافون كاش', amount: wRec }
           ]
         })
       } else {
@@ -135,9 +138,9 @@ function PaymentModal({ open, total, onConfirm, onClose }) {
                 <input className="pay-input" type="number" step="0.01" value={splitCash} onChange={(e) => setSplitCash(e.target.value)} placeholder="0.00" autoFocus />
                 <label className="fld-label" style={{ margin: '12px 0 8px' }}>فودافون كاش</label>
                 <input className="pay-input" type="number" step="0.01" value={splitWallet} onChange={(e) => setSplitWallet(e.target.value)} placeholder="0.00" />
-                <div className={`pay-change ${splitValid ? '' : 'short'}`}>
-                  <span>{splitValid ? 'مظبوط ✓' : splitSum > total ? 'زيادة' : 'باقي'}</span>
-                  <strong>{fmt(Math.abs(total - splitSum))} ج.م</strong>
+                <div className={`pay-change ${splitEnough ? '' : 'short'}`}>
+                  <span>{splitEnough ? 'المتبقي للعميل' : 'ناقص'}</span>
+                  <strong>{fmt(Math.abs(splitSum - total))} ج.م</strong>
                 </div>
               </>
             ) : (
