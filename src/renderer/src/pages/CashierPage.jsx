@@ -1,33 +1,50 @@
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 function CashierPage() {
+  const [products, setProducts] = useState([])
+  const [search, setSearch] = useState('')
   const [cart, setCart] = useState([])
-  const [barcodeInput, setBarcodeInput] = useState('')
-  const [message, setMessage] = useState('')
-  const inputRef = useRef(null)
+  const [message, setMessage] = useState(null)
+  const searchRef = useRef(null)
 
-  const total = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+  async function loadProducts() {
+    const rows = await window.api.products.list('')
+    setProducts(rows)
+  }
 
-  async function handleScan(e) {
-    e.preventDefault()
-    const code = barcodeInput.trim()
-    setBarcodeInput('')
-    if (!code) return
+  useEffect(() => {
+    loadProducts()
+    searchRef.current?.focus()
+  }, [])
 
-    const product = await window.api.products.getByBarcode(code)
-    if (!product) {
-      setMessage(`❌ لا يوجد صنف بالباركود: ${code}`)
-      return
-    }
+  // فلترة المنتجات بالاسم أو الباركود
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return products
+    return products.filter(
+      (p) => p.name.toLowerCase().includes(q) || (p.barcode && p.barcode.includes(q))
+    )
+  }, [search, products])
+
+  function flash(text, type = 'info') {
+    setMessage({ text, type })
+    setTimeout(() => setMessage(null), 2500)
+  }
+
+  function addToCart(product) {
     if (product.quantity <= 0) {
-      setMessage(`⚠️ الصنف "${product.name}" غير متوفر بالمخزون`)
+      flash(`الصنف "${product.name}" غير متوفر بالمخزون`, 'error')
       return
     }
-
-    setMessage('')
     setCart((prev) => {
       const existing = prev.find((i) => i.productId === product.id)
       if (existing) {
+        if (existing.quantity >= product.quantity) {
+          flash(`الكمية المتاحة من "${product.name}" هي ${product.quantity} فقط`, 'error')
+          return prev
+        }
         return prev.map((i) =>
           i.productId === product.id ? { ...i, quantity: i.quantity + 1 } : i
         )
@@ -45,12 +62,33 @@ function CashierPage() {
     })
   }
 
+  // البحث/الباركود: لو دوست Enter وفيه باركود مطابق يتضاف على طول
+  function handleSubmit(e) {
+    e.preventDefault()
+    const code = search.trim()
+    if (!code) return
+    const exact = products.find((p) => p.barcode === code)
+    if (exact) {
+      addToCart(exact)
+      setSearch('')
+    } else if (filtered.length === 1) {
+      addToCart(filtered[0])
+      setSearch('')
+    }
+  }
+
   function changeQty(productId, delta) {
     setCart((prev) =>
       prev
-        .map((i) =>
-          i.productId === productId ? { ...i, quantity: Math.max(0, i.quantity + delta) } : i
-        )
+        .map((i) => {
+          if (i.productId !== productId) return i
+          const next = i.quantity + delta
+          if (next > i.maxQuantity) {
+            flash(`الكمية المتاحة ${i.maxQuantity} فقط`, 'error')
+            return i
+          }
+          return { ...i, quantity: Math.max(0, next) }
+        })
         .filter((i) => i.quantity > 0)
     )
   }
@@ -59,10 +97,13 @@ function CashierPage() {
     setCart((prev) => prev.filter((i) => i.productId !== productId))
   }
 
+  const total = cart.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0)
+  const count = cart.reduce((sum, i) => sum + i.quantity, 0)
+
   async function handleCheckout() {
     if (cart.length === 0) return
     try {
-      await window.api.sales.create(
+      const res = await window.api.sales.create(
         cart.map((i) => ({
           productId: i.productId,
           name: i.name,
@@ -71,81 +112,115 @@ function CashierPage() {
         }))
       )
       setCart([])
-      setMessage('✅ تم إتمام البيع بنجاح')
-      inputRef.current?.focus()
+      flash(`✅ تم البيع بنجاح — فاتورة #${res.saleId} بإجمالي ${fmt(res.total)} ج.م`, 'success')
+      await loadProducts()
+      searchRef.current?.focus()
     } catch (err) {
-      setMessage('❌ حصل خطأ أثناء إتمام البيع')
+      flash('حصل خطأ أثناء إتمام البيع', 'error')
     }
   }
 
   return (
-    <div className="page cashier-page">
-      <div className="cashier-scan">
-        <h1 className="page-title">🧾 الكاشير</h1>
-        <form onSubmit={handleScan} className="scan-form">
+    <div className="cashier">
+      {/* ===== منطقة المنتجات + البحث ===== */}
+      <div className="cashier-products">
+        <form onSubmit={handleSubmit} className="cashier-search">
+          <span className="search-ico">🔍</span>
           <input
-            ref={inputRef}
-            autoFocus
-            value={barcodeInput}
-            onChange={(e) => setBarcodeInput(e.target.value)}
-            placeholder="📷 امسح الباركود هنا..."
-            className="scan-input"
+            ref={searchRef}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="ابحث بالاسم أو الباركود..."
           />
         </form>
-        {message && <div className="scan-message">{message}</div>}
 
-        <div className="cart-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>الصنف</th>
-                <th>السعر</th>
-                <th>الكمية</th>
-                <th>الإجمالي</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {cart.map((item) => (
-                <tr key={item.productId}>
-                  <td>{item.name}</td>
-                  <td>{item.unitPrice.toFixed(2)}</td>
-                  <td className="qty-cell">
-                    <button onClick={() => changeQty(item.productId, -1)}>−</button>
-                    <span>{item.quantity}</span>
-                    <button onClick={() => changeQty(item.productId, 1)}>+</button>
-                  </td>
-                  <td>{(item.unitPrice * item.quantity).toFixed(2)}</td>
-                  <td>
-                    <button onClick={() => removeItem(item.productId)}>🗑️</button>
-                  </td>
-                </tr>
-              ))}
-              {cart.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="empty-row">
-                    امسح باركود صنف عشان يتضاف للفاتورة
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+        <div className="product-grid">
+          {filtered.map((p) => (
+            <button
+              key={p.id}
+              className={`product-card ${p.quantity <= 0 ? 'out' : ''}`}
+              onClick={() => addToCart(p)}
+              disabled={p.quantity <= 0}
+            >
+              <div className="pc-emoji">🛒</div>
+              <div className="pc-name">{p.name}</div>
+              <div className="pc-price">{fmt(p.sale_price)} ج.م</div>
+              <div className={`pc-stock ${p.quantity <= p.low_stock_threshold ? 'low' : ''}`}>
+                {p.quantity > 0 ? `متوفر: ${p.quantity}` : 'نفد المخزون'}
+              </div>
+            </button>
+          ))}
+          {filtered.length === 0 && (
+            <div className="grid-empty">مفيش منتجات مطابقة للبحث</div>
+          )}
         </div>
       </div>
 
-      <div className="cashier-summary">
-        <div className="total-box">
-          <span>الإجمالي</span>
-          <strong>{total.toFixed(2)} ج.م</strong>
+      {/* ===== الفاتورة الحالية ===== */}
+      <div className="invoice-panel">
+        <div className="invoice-header">
+          <span>🧾 الفاتورة الحالية</span>
+          <span className="invoice-count">{count}</span>
         </div>
-        <button
-          className="btn-checkout"
-          disabled={cart.length === 0}
-          onClick={handleCheckout}
-        >
-          ✅ إتمام البيع
-        </button>
+
+        <div className="invoice-body">
+          {cart.length === 0 ? (
+            <div className="invoice-empty">
+              <div className="ie-icon">🛍️</div>
+              <p>لا توجد منتجات في الفاتورة</p>
+              <small>ابحث أو دوس على منتج لإضافته</small>
+            </div>
+          ) : (
+            cart.map((item) => (
+              <div className="invoice-item" key={item.productId}>
+                <button className="ii-remove" onClick={() => removeItem(item.productId)}>
+                  ✕
+                </button>
+                <div className="ii-main">
+                  <b>{item.name}</b>
+                  <small>
+                    {fmt(item.unitPrice)} × {item.quantity} ={' '}
+                    <span className="ii-line">{fmt(item.unitPrice * item.quantity)} ج.م</span>
+                  </small>
+                </div>
+                <div className="qty-stepper">
+                  <button onClick={() => changeQty(item.productId, -1)}>−</button>
+                  <span>{item.quantity}</span>
+                  <button onClick={() => changeQty(item.productId, 1)}>+</button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="invoice-footer">
+          <div className="sub-row">
+            <span>المجموع</span>
+            <span>{fmt(total)} ج.م</span>
+          </div>
+          <div className="total-row">
+            <span>الإجمالي</span>
+            <strong>{fmt(total)} ج.م</strong>
+          </div>
+          <div className="invoice-actions">
+            <button className="btn-pay" disabled={cart.length === 0} onClick={handleCheckout}>
+              💵 الدفع
+            </button>
+            <button
+              className="btn-hold"
+              disabled={cart.length === 0}
+              onClick={() => flash('ميزة تعليق الفاتورة قريبًا', 'info')}
+            >
+              ⏸ تعليق
+            </button>
+            <button className="btn-clear" disabled={cart.length === 0} onClick={() => setCart([])}>
+              🗑 مسح
+            </button>
+          </div>
+        </div>
       </div>
+
+      {message && <div className={`toast ${message.type}`}>{message.text}</div>}
     </div>
   )
 }

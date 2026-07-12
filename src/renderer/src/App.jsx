@@ -5,23 +5,18 @@ import ProductsPage from './pages/ProductsPage'
 
 const MENU = [
   { key: 'dashboard', icon: '📊', label: 'لوحة التحكم' },
-  { key: 'cashier', icon: '🧾', label: 'البيع (الكاشير)' },
-  { key: 'products', icon: '📦', label: 'الأصناف' },
-  { key: 'categories', icon: '🗂️', label: 'الفئات', soon: true },
-  { key: 'customers', icon: '👥', label: 'العملاء', soon: true },
-  { key: 'suppliers', icon: '🚚', label: 'الموردين', soon: true },
-  { key: 'purchases', icon: '🛒', label: 'المشتريات', soon: true },
+  { key: 'cashier', icon: '🧾', label: 'البيع' },
   { key: 'inventory', icon: '📋', label: 'المخزون', soon: true },
-  { key: 'expenses', icon: '💸', label: 'المصروفات', soon: true },
-  { key: 'reports', icon: '📈', label: 'التقارير', soon: true },
-  { key: 'users', icon: '👤', label: 'المستخدمين', soon: true },
+  { key: 'invoices', icon: '📄', label: 'الفواتير', soon: true },
+  { key: 'products', icon: '📦', label: 'المنتجات' },
+  { key: 'debts', icon: '💳', label: 'الديون', soon: true },
   { key: 'settings', icon: '⚙️', label: 'الإعدادات', soon: true }
 ]
 
 const TITLES = {
   dashboard: 'أهلاً بيك، أدمن 👋',
-  cashier: 'الكاشير',
-  products: 'الأصناف والمخزون'
+  cashier: 'البيع',
+  products: 'المنتجات والمخزون'
 }
 
 function App() {
