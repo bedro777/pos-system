@@ -1,0 +1,111 @@
+import { db } from './index'
+
+// ملخص كامل للوحة التحكم — بيانات حقيقية من قاعدة البيانات
+export function getDashboardStats() {
+  return {
+    today: getTodayStats(),
+    productsCount: getProductsCount(),
+    weekSales: getWeekSales(),
+    topProducts: getTopProducts(),
+    recentSales: getRecentSales(),
+    inventory: getInventorySummary()
+  }
+}
+
+// مبيعات النهاردة + مقارنة بإمبارح
+function getTodayStats() {
+  const today = db
+    .prepare(
+      `SELECT COUNT(*) AS count, COALESCE(SUM(total), 0) AS total
+       FROM sales WHERE date(created_at) = date('now', 'localtime')`
+    )
+    .get()
+
+  const yesterday = db
+    .prepare(
+      `SELECT COALESCE(SUM(total), 0) AS total
+       FROM sales WHERE date(created_at) = date('now', '-1 day', 'localtime')`
+    )
+    .get()
+
+  const change =
+    yesterday.total > 0
+      ? ((today.total - yesterday.total) / yesterday.total) * 100
+      : today.total > 0
+        ? 100
+        : 0
+
+  return {
+    totalSales: today.total,
+    transactions: today.count,
+    changePct: change
+  }
+}
+
+function getProductsCount() {
+  return db.prepare('SELECT COUNT(*) AS c FROM products').get().c
+}
+
+// مبيعات آخر ٧ أيام (لرسم الخط)
+function getWeekSales() {
+  const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+  const rows = []
+  for (let i = 6; i >= 0; i--) {
+    const row = db
+      .prepare(
+        `SELECT COALESCE(SUM(total), 0) AS total,
+                strftime('%w', 'now', '-${i} day', 'localtime') AS dow
+         FROM sales
+         WHERE date(created_at) = date('now', '-${i} day', 'localtime')`
+      )
+      .get()
+    rows.push({ day: days[Number(row.dow)], total: row.total })
+  }
+  return rows
+}
+
+// الأصناف الأكثر مبيعًا
+function getTopProducts() {
+  return db
+    .prepare(
+      `SELECT product_name AS name,
+              SUM(quantity) AS sold,
+              SUM(line_total) AS revenue
+       FROM sale_items
+       GROUP BY product_id
+       ORDER BY sold DESC
+       LIMIT 5`
+    )
+    .all()
+}
+
+// آخر العمليات
+function getRecentSales() {
+  return db
+    .prepare(
+      `SELECT id, total, strftime('%H:%M', created_at, 'localtime') AS time
+       FROM sales ORDER BY created_at DESC LIMIT 5`
+    )
+    .all()
+}
+
+// ملخص المخزون: متوفر / منخفض / منتهي
+function getInventorySummary() {
+  const row = db
+    .prepare(
+      `SELECT
+         COUNT(*) AS total,
+         SUM(CASE WHEN quantity > low_stock_threshold THEN 1 ELSE 0 END) AS inStock,
+         SUM(CASE WHEN quantity <= low_stock_threshold AND quantity > 0 THEN 1 ELSE 0 END) AS lowStock,
+         SUM(CASE WHEN quantity <= 0 THEN 1 ELSE 0 END) AS outOfStock
+       FROM products`
+    )
+    .get()
+
+  return {
+    total: row.total,
+    inStock: row.inStock || 0,
+    lowStock: row.lowStock || 0,
+    outOfStock: row.outOfStock || 0
+  }
+}

@@ -1,5 +1,17 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
+import { initDatabase } from './db'
+import {
+  listProducts,
+  getProductByBarcode,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+  listCategories,
+  createCategory
+} from './db/products'
+import { createSale, getDailySales } from './db/sales'
+import { getDashboardStats } from './db/stats'
 
 let mainWindow
 
@@ -38,7 +50,8 @@ function createWindow() {
   }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  await initDatabase()
   createWindow()
 
   app.on('activate', () => {
@@ -54,3 +67,21 @@ app.on('window-all-closed', () => {
 
 // مثال بسيط للتواصل بين الواجهة والنظام — هنستخدمه بكثرة في المراحل الجاية
 ipcMain.handle('ping', () => 'pong')
+
+// ===== الأصناف =====
+ipcMain.handle('products:list', (_e, search) => listProducts(search))
+ipcMain.handle('products:getByBarcode', (_e, barcode) => getProductByBarcode(barcode))
+ipcMain.handle('products:create', (_e, product) => createProduct(product))
+ipcMain.handle('products:update', (_e, id, product) => updateProduct(id, product))
+ipcMain.handle('products:delete', (_e, id) => deleteProduct(id))
+
+// ===== الفئات =====
+ipcMain.handle('categories:list', () => listCategories())
+ipcMain.handle('categories:create', (_e, name) => createCategory(name))
+
+// ===== المبيعات =====
+ipcMain.handle('sales:create', (_e, items) => createSale(items))
+ipcMain.handle('sales:daily', (_e, date) => getDailySales(date))
+
+// ===== لوحة التحكم =====
+ipcMain.handle('dashboard:stats', () => getDashboardStats())

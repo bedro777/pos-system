@@ -1,45 +1,81 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import DashboardPage from './pages/DashboardPage'
+import CashierPage from './pages/CashierPage'
+import ProductsPage from './pages/ProductsPage'
+
+const MENU = [
+  { key: 'dashboard', icon: '📊', label: 'لوحة التحكم' },
+  { key: 'cashier', icon: '🧾', label: 'البيع (الكاشير)' },
+  { key: 'products', icon: '📦', label: 'الأصناف' },
+  { key: 'categories', icon: '🗂️', label: 'الفئات', soon: true },
+  { key: 'customers', icon: '👥', label: 'العملاء', soon: true },
+  { key: 'suppliers', icon: '🚚', label: 'الموردين', soon: true },
+  { key: 'purchases', icon: '🛒', label: 'المشتريات', soon: true },
+  { key: 'inventory', icon: '📋', label: 'المخزون', soon: true },
+  { key: 'expenses', icon: '💸', label: 'المصروفات', soon: true },
+  { key: 'reports', icon: '📈', label: 'التقارير', soon: true },
+  { key: 'users', icon: '👤', label: 'المستخدمين', soon: true },
+  { key: 'settings', icon: '⚙️', label: 'الإعدادات', soon: true }
+]
+
+const TITLES = {
+  dashboard: 'أهلاً بيك، أدمن 👋',
+  cashier: 'الكاشير',
+  products: 'الأصناف والمخزون'
+}
 
 function App() {
-  const [status, setStatus] = useState('...جاري التحقق')
-
-  useEffect(() => {
-    // بنجرّب الجسر بين الواجهة والنظام — لو رجع "pong" يبقى كل حاجة تمام
-    window.api
-      .ping()
-      .then((res) => setStatus(res === 'pong' ? 'متصل ✓' : 'خطأ'))
-      .catch(() => setStatus('فشل الاتصال بالنظام'))
-  }, [])
+  const [page, setPage] = useState('dashboard')
 
   return (
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
           <span className="logo">🛒</span>
-          <span>كاشير مصر</span>
+          <div className="brand-text">
+            <b>كاشير مصر</b>
+            <small>نقطة بيع</small>
+          </div>
         </div>
         <nav className="menu">
-          <button className="menu-item active">🧾 البيع (الكاشير)</button>
-          <button className="menu-item">📦 الأصناف والمخزون</button>
-          <button className="menu-item">📊 التقارير</button>
-          <button className="menu-item">⚙️ الإعدادات</button>
+          {MENU.map((item) => (
+            <button
+              key={item.key}
+              className={`menu-item ${page === item.key ? 'active' : ''}`}
+              onClick={() => !item.soon && setPage(item.key)}
+              disabled={item.soon}
+              title={item.soon ? 'قريبًا' : ''}
+            >
+              <span className="menu-icon">{item.icon}</span>
+              <span>{item.label}</span>
+            </button>
+          ))}
         </nav>
-        <div className="sidebar-footer">
-          حالة النظام: <strong>{status}</strong>
+        <div className="sidebar-help">
+          <span>🎧</span>
+          <span>محتاج مساعدة؟ تواصل معنا</span>
         </div>
       </aside>
 
-      <main className="content">
-        <div className="welcome-card">
-          <div className="welcome-icon">🎉</div>
-          <h1>أهلاً بيك في كاشير مصر</h1>
-          <p>
-            نظام نقاط البيع بتاعك شغّال دلوقتي! ده أول تشغيل — المرحلة الجاية
-            هنبني قاعدة البيانات وشاشة الأصناف.
-          </p>
-          <div className="version-badge">نسخة 0.1.0 — المرحلة صفر مكتملة</div>
-        </div>
-      </main>
+      <div className="content">
+        <header className="topbar">
+          <span className="topbar-title">{TITLES[page] || ''}</span>
+          <div className="topbar-actions">
+            <button className="topbar-icon">
+              🔔<span className="topbar-badge">3</span>
+            </button>
+            <button className="topbar-icon">💬</button>
+            <div className="topbar-user">
+              <span className="avatar">أ</span>
+              <span>أدمن</span>
+            </div>
+          </div>
+        </header>
+
+        {page === 'dashboard' && <DashboardPage />}
+        {page === 'cashier' && <CashierPage />}
+        {page === 'products' && <ProductsPage />}
+      </div>
     </div>
   )
 }
