@@ -57,7 +57,7 @@ function App() {
               disabled={item.soon}
               title={item.soon ? 'قريبًا' : ''}
             >
-              <item.Icon className="menu-icon" size={20} strokeWidth={1.9} />
+              <item.Icon className="menu-icon" size={18} strokeWidth={1.9} />
               <span>{item.label}</span>
               {item.soon && <span className="soon-tag">قريبًا</span>}
             </button>
