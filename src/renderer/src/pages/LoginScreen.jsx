@@ -169,6 +169,7 @@ function LoginScreen({ storeName, onLogin }) {
             <div className="fld">
               <Lock size={18} className="fld-ico" />
               <input
+                ref={passRef}
                 type={showPass ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
