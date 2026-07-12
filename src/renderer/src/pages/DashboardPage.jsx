@@ -25,9 +25,7 @@ import {
   TrendingDown
 } from 'lucide-react'
 import { useCountUp } from '../hooks/useCountUp'
-
-const fmt = (n, d = 2) =>
-  Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: d, maximumFractionDigits: d })
+import { fmt } from '../utils/format'
 
 // بيانات تجريبية لطرق الدفع (لسه مابنسجلش طريقة الدفع في الفواتير)
 const paymentData = [
@@ -42,7 +40,7 @@ function CountUp({ value, decimals = 0, suffix = '' }) {
   const n = useCountUp(value, { decimals })
   return (
     <>
-      {n.toLocaleString('ar-EG', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
+      {fmt(n, decimals)}
       {suffix ? ` ${suffix}` : ''}
     </>
   )

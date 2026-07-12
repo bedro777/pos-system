@@ -12,8 +12,7 @@ import {
 } from 'lucide-react'
 import { useToast } from '../hooks/useToast'
 import Toast from '../components/Toast'
-
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+import { fmt } from '../utils/format'
 
 function CashierPage() {
   const [products, setProducts] = useState([])

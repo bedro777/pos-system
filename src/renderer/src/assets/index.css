@@ -1085,10 +1085,17 @@ td {
 .col-total {
   text-align: start;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3px;
+}
+
+.col-price {
+  font-weight: 600;
+  color: var(--text);
 }
 
 .col-total {
-  font-weight: 700;
+  font-weight: 800;
+  font-size: 16px;
   color: var(--primary);
 }
 

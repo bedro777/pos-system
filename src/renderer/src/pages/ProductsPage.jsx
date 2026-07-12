@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Package, Pencil, Trash2 } from 'lucide-react'
+import { fmt } from '../utils/format'
 import { useToast } from '../hooks/useToast'
 import Toast from '../components/Toast'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -207,8 +208,8 @@ function ProductsPage() {
               <tr key={p.id} className={p.quantity <= p.low_stock_threshold ? 'row-low-stock' : ''}>
                 <td>{p.barcode || '—'}</td>
                 <td>{p.name}</td>
-                <td>{p.purchase_price.toFixed(2)}</td>
-                <td>{p.sale_price.toFixed(2)}</td>
+                <td>{fmt(p.purchase_price)}</td>
+                <td>{fmt(p.sale_price)}</td>
                 <td>
                   {p.quantity} {p.quantity <= p.low_stock_threshold && '⚠️'}
                 </td>
