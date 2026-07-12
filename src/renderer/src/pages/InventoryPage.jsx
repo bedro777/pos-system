@@ -7,7 +7,6 @@ import {
   History,
   TrendingUp,
   AlertTriangle,
-  XCircle,
   Package,
   X
 } from 'lucide-react'
@@ -17,7 +16,7 @@ import Toast from '../components/Toast'
 import Modal from '../components/Modal'
 
 function statusOf(p) {
-  if (p.quantity <= 0) return { key: 'out', label: 'منتهي', cls: 'bad' }
+  if (p.quantity <= 0) return { key: 'out', label: 'نافد', cls: 'bad' }
   if (p.quantity <= p.low_stock_threshold) return { key: 'low', label: 'منخفض', cls: 'warn' }
   return { key: 'in', label: 'متوفر', cls: 'ok' }
 }
@@ -73,8 +72,7 @@ function InventoryPage() {
       <div className="stats-grid">
         <StatCard icon={<Package size={24} />} color="blue" label="عدد المنتجات" value={summary?.total ?? '—'} />
         <StatCard icon={<AlertTriangle size={24} />} color="amber" label="مخزون منخفض" value={summary?.lowStock ?? '—'} />
-        <StatCard icon={<XCircle size={24} />} color="red" label="منتهي" value={summary?.outOfStock ?? '—'} />
-        <StatCard icon={<TrendingUp size={24} />} color="green" label="قيمة المخزون (شراء)" value={summary ? `${fmt(summary.costValue)} ج.م` : '—'} sub={summary ? `ربح متوقع: ${fmt(summary.expectedProfit)}` : ''} />
+        <StatCard icon={<TrendingUp size={24} />} color="green" label="قيمة المخزون (بيع)" value={summary ? `${fmt(summary.saleValue)} ج.م` : '—'} />
       </div>
 
       {/* البحث والفلاتر */}
@@ -88,7 +86,7 @@ function InventoryPage() {
             ['all', 'الكل'],
             ['in', 'متوفر'],
             ['low', 'منخفض'],
-            ['out', 'منتهي']
+            ['out', 'نافد']
           ].map(([k, lbl]) => (
             <button key={k} className={`seg-btn ${filter === k ? 'active' : ''}`} onClick={() => setFilter(k)}>
               {lbl}
@@ -178,13 +176,12 @@ function StatCard({ icon, color, label, value, sub }) {
 
 function AddStockModal({ product, onClose, onDone, onError }) {
   const [qty, setQty] = useState('')
-  const [price, setPrice] = useState(String(product.purchase_price || ''))
 
   async function submit(e) {
     e.preventDefault()
     if (!(parseFloat(qty) > 0)) return onError('اكتب كمية صحيحة')
     try {
-      await window.api.inventory.addStock(product.id, parseFloat(qty), price)
+      await window.api.inventory.addStock(product.id, parseFloat(qty))
       onDone(`تم توريد ${qty} إلى "${product.name}"`)
     } catch {
       onError('حصل خطأ أثناء التوريد')
@@ -199,12 +196,8 @@ function AddStockModal({ product, onClose, onDone, onError }) {
           <button type="button" className="modal-x" onClick={onClose}><X size={18} /></button>
         </div>
         <div className="field">
-          <label>الكمية المضافة</label>
+          <label>الكمية المضافة للمخزون</label>
           <input autoFocus type="number" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="0" />
-        </div>
-        <div className="field">
-          <label>سعر الشراء (اختياري — للتحديث)</label>
-          <input type="number" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
         </div>
         <div className="invd-actions">
           <button type="submit" className="btn-primary">تأكيد التوريد</button>
