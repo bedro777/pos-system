@@ -11,16 +11,29 @@ import {
   Pie,
   Cell
 } from 'recharts'
+import { useCountUp } from '../hooks/useCountUp'
 
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const fmt = (n, d = 2) =>
+  Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: d, maximumFractionDigits: d })
 
 // بيانات تجريبية لطرق الدفع (لسه مابنسجلش طريقة الدفع في الفواتير)
 const paymentData = [
-  { name: 'نقدي', value: 4250, color: '#3b82f6' },
-  { name: 'فيزا', value: 2850, color: '#16a34a' },
-  { name: 'محفظة إلكترونية', value: 1150, color: '#f59e0b' },
-  { name: 'أخرى', value: 290, color: '#7c3aed' }
+  { name: 'نقدي', value: 4250, color: '#6366f1' },
+  { name: 'فيزا', value: 2850, color: '#8b5cf6' },
+  { name: 'محفظة إلكترونية', value: 1150, color: '#06b6d4' },
+  { name: 'أخرى', value: 290, color: '#f59e0b' }
 ]
+
+// عدّاد متحرك بصيغة رقمية منسّقة
+function CountUp({ value, decimals = 0, suffix = '' }) {
+  const n = useCountUp(value, { decimals })
+  return (
+    <>
+      {n.toLocaleString('ar-EG', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
+      {suffix ? ` ${suffix}` : ''}
+    </>
+  )
+}
 
 function DashboardPage() {
   const [stats, setStats] = useState(null)
@@ -41,92 +54,88 @@ function DashboardPage() {
     <div className="page-scroll">
       {/* ===== كروت الإحصائيات ===== */}
       <div className="stats-grid">
-        <StatCard
-          icon="💰"
-          color="blue"
-          label="مبيعات اليوم"
-          value={`${fmt(today.totalSales)} ج.م`}
-          trend={`${trendUp ? '▲' : '▼'} ${Math.abs(today.changePct).toFixed(1)}%`}
-          trendNote="مقارنة بأمس"
-        />
-        <StatCard
-          icon="🛍️"
-          color="green"
-          label="عدد العمليات"
-          value={today.transactions}
-          trendNote="فاتورة اليوم"
-        />
-        <StatCard
-          icon="📦"
-          color="amber"
-          label="إجمالي الأصناف"
-          value={productsCount}
-          trendNote="صنف مسجّل"
-        />
-        <StatCard
-          icon="👥"
-          color="purple"
-          label="عملاء جدد"
-          value="—"
-          trendNote="تجريبي (قريبًا)"
-        />
+        <StatCard delay={0} icon="💰" color="blue" label="مبيعات اليوم">
+          <CountUp value={today.totalSales} decimals={2} suffix="ج.م" />
+          <TrendPill up={trendUp} pct={today.changePct} note="مقارنة بأمس" />
+        </StatCard>
+
+        <StatCard delay={80} icon="🛍️" color="green" label="عدد العمليات">
+          <CountUp value={today.transactions} />
+          <span className="stat-trend">
+            <span className="muted">فاتورة اليوم</span>
+          </span>
+        </StatCard>
+
+        <StatCard delay={160} icon="📦" color="amber" label="إجمالي الأصناف">
+          <CountUp value={productsCount} />
+          <span className="stat-trend">
+            <span className="muted">صنف مسجّل</span>
+          </span>
+        </StatCard>
+
+        <StatCard delay={240} icon="👥" color="purple" label="عملاء جدد">
+          —
+          <span className="stat-trend">
+            <span className="muted">تجريبي (قريبًا)</span>
+          </span>
+        </StatCard>
       </div>
 
-      {/* ===== الصف الأول: مبيعات + طرق الدفع + آخر العمليات ===== */}
+      {/* ===== الصف الأول ===== */}
       <div className="dash-grid">
-        {/* رسم المبيعات */}
-        <div className="panel">
+        <div className="panel animate-in" style={{ animationDelay: '300ms' }}>
           <div className="panel-head">
-            <span className="panel-title">مبيعات آخر ٧ أيام</span>
+            <span className="panel-title">
+              <span className="live-dot" />
+              مبيعات آخر ٧ أيام
+            </span>
           </div>
           <div className="chart-box">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={weekSales} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#3b82f6" stopOpacity={0} />
+                    <stop offset="0%" stopColor="#6366f1" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#eef1f7" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f2f9" vertical={false} />
                 <XAxis
                   dataKey="day"
                   reversed
-                  tick={{ fontSize: 12, fill: '#64748b' }}
+                  tick={{ fontSize: 12, fill: '#94a3b8' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
                   orientation="right"
-                  tick={{ fontSize: 12, fill: '#64748b' }}
+                  tick={{ fontSize: 12, fill: '#94a3b8' }}
                   axisLine={false}
                   tickLine={false}
                   width={45}
                 />
                 <Tooltip
                   formatter={(v) => [`${fmt(v)} ج.م`, 'المبيعات']}
-                  contentStyle={{ direction: 'rtl', borderRadius: 10, border: '1px solid #e8ecf4' }}
+                  contentStyle={{ direction: 'rtl', borderRadius: 12, border: '1px solid #eef0f7' }}
                 />
                 <Area
                   type="monotone"
                   dataKey="total"
-                  stroke="#3b82f6"
-                  strokeWidth={2.5}
+                  stroke="#6366f1"
+                  strokeWidth={3}
                   fill="url(#salesFill)"
-                  dot={{ r: 3, fill: '#3b82f6' }}
+                  dot={{ r: 3, fill: '#6366f1' }}
+                  animationDuration={1400}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* طرق الدفع */}
-        <div className="panel">
+        <div className="panel animate-in" style={{ animationDelay: '380ms' }}>
           <div className="panel-head">
             <span className="panel-title">طرق الدفع</span>
-            <span className="panel-link" style={{ color: '#94a3b8', cursor: 'default' }}>
-              تجريبي
-            </span>
+            <span style={{ color: '#c7cbe0', fontSize: 12 }}>تجريبي</span>
           </div>
           <div style={{ height: 150 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -137,15 +146,16 @@ function DashboardPage() {
                   nameKey="name"
                   innerRadius={45}
                   outerRadius={70}
-                  paddingAngle={2}
+                  paddingAngle={3}
+                  animationDuration={1200}
                 >
                   {paymentData.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} />
+                    <Cell key={entry.name} fill={entry.color} stroke="none" />
                   ))}
                 </Pie>
                 <Tooltip
                   formatter={(v) => `${fmt(v)} ج.م`}
-                  contentStyle={{ direction: 'rtl', borderRadius: 10, border: '1px solid #e8ecf4' }}
+                  contentStyle={{ direction: 'rtl', borderRadius: 12, border: '1px solid #eef0f7' }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -155,16 +165,13 @@ function DashboardPage() {
               <div className="legend-item" key={p.name}>
                 <span className="legend-dot" style={{ background: p.color }} />
                 <span>{p.name}</span>
-                <span className="legend-val">
-                  {((p.value / paymentTotal) * 100).toFixed(1)}%
-                </span>
+                <span className="legend-val">{((p.value / paymentTotal) * 100).toFixed(1)}%</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* آخر العمليات */}
-        <div className="panel">
+        <div className="panel animate-in" style={{ animationDelay: '460ms' }}>
           <div className="panel-head">
             <span className="panel-title">آخر العمليات</span>
           </div>
@@ -184,10 +191,9 @@ function DashboardPage() {
         </div>
       </div>
 
-      {/* ===== الصف الثاني: الأكثر مبيعًا + المخزون + ملخص اليوم ===== */}
+      {/* ===== الصف الثاني ===== */}
       <div className="dash-grid-2">
-        {/* الأكثر مبيعًا */}
-        <div className="panel">
+        <div className="panel animate-in" style={{ animationDelay: '540ms' }}>
           <div className="panel-head">
             <span className="panel-title">الأصناف الأكثر مبيعًا</span>
           </div>
@@ -208,8 +214,7 @@ function DashboardPage() {
           </div>
         </div>
 
-        {/* ملخص المخزون */}
-        <div className="panel">
+        <div className="panel animate-in" style={{ animationDelay: '620ms' }}>
           <div className="panel-head">
             <span className="panel-title">ملخص المخزون</span>
           </div>
@@ -222,8 +227,7 @@ function DashboardPage() {
           </div>
         </div>
 
-        {/* ملخص اليوم */}
-        <div className="panel">
+        <div className="panel animate-in" style={{ animationDelay: '700ms' }}>
           <div className="panel-head">
             <span className="panel-title">ملخص اليوم</span>
           </div>
@@ -231,12 +235,8 @@ function DashboardPage() {
           <SumRow icon="🛒" bg="var(--success-bg)" label="إجمالي المبيعات" value={`${fmt(today.totalSales)} ج.م`} />
           <SumRow icon="💸" bg="var(--danger-bg)" label="المصروفات" value="تجريبي" muted />
           <div className="summary-row">
-            <span className="s-label" style={{ fontWeight: 600, color: 'var(--primary)' }}>
-              صافي اليوم
-            </span>
-            <span className="s-value" style={{ color: 'var(--primary)' }}>
-              {fmt(today.totalSales)} ج.م
-            </span>
+            <span className="s-label" style={{ fontWeight: 600, color: 'var(--primary)' }}>صافي اليوم</span>
+            <span className="s-value" style={{ color: 'var(--primary)' }}>{fmt(today.totalSales)} ج.م</span>
           </div>
         </div>
       </div>
@@ -244,33 +244,37 @@ function DashboardPage() {
   )
 }
 
-function StatCard({ icon, color, label, value, trend, trendNote }) {
+function StatCard({ icon, color, label, children, delay = 0 }) {
   return (
-    <div className="stat-card">
+    <div className="stat-card animate-in" style={{ animationDelay: `${delay}ms` }}>
       <div className={`stat-icon ${color}`}>{icon}</div>
       <div className="stat-info">
         <span className="stat-label">{label}</span>
-        <span className="stat-value">{value}</span>
-        <span className="stat-trend">
-          {trend && <span>{trend}</span>}
-          <span className="muted">{trendNote}</span>
-        </span>
+        <span className="stat-value">{children[0] ?? children}</span>
+        {Array.isArray(children) ? children[1] : null}
       </div>
     </div>
+  )
+}
+
+function TrendPill({ up, pct, note }) {
+  return (
+    <span className={`stat-trend ${up ? '' : 'down'}`}>
+      <span className={`trend-pill ${up ? '' : 'down'}`}>
+        {up ? '▲' : '▼'} {Math.abs(pct).toFixed(1)}%
+      </span>
+      <span className="muted">{note}</span>
+    </span>
   )
 }
 
 function InvRow({ icon, bg, color, label, value, pct }) {
   return (
     <div className="summary-row">
-      <span className="s-icon" style={{ background: bg }}>
-        {icon}
-      </span>
+      <span className="s-icon" style={{ background: bg }}>{icon}</span>
       <span className="s-label">{label}</span>
       <span className="s-value">{value}</span>
-      <span className="s-pct" style={{ color }}>
-        {pct}%
-      </span>
+      <span className="s-pct" style={{ color }}>{pct}%</span>
     </div>
   )
 }
@@ -278,9 +282,7 @@ function InvRow({ icon, bg, color, label, value, pct }) {
 function SumRow({ icon, bg, label, value, muted }) {
   return (
     <div className="summary-row">
-      <span className="s-icon" style={{ background: bg }}>
-        {icon}
-      </span>
+      <span className="s-icon" style={{ background: bg }}>{icon}</span>
       <span className="s-label">{label}</span>
       <span className="s-value" style={muted ? { color: 'var(--text-muted)', fontWeight: 400, fontSize: 13 } : {}}>
         {value}
