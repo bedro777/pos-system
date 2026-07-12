@@ -43,7 +43,28 @@ function DashboardPage() {
   }, [])
 
   if (!stats) {
-    return <div className="page-scroll">جاري تحميل البيانات...</div>
+    return (
+      <div className="page-scroll">
+        <div className="stats-grid">
+          {[0, 1, 2, 3].map((i) => (
+            <div className="stat-card" key={i}>
+              <div className="skeleton" style={{ width: 58, height: 58, borderRadius: 16 }} />
+              <div style={{ flex: 1 }}>
+                <div className="skeleton" style={{ height: 12, width: '55%', marginBottom: 10 }} />
+                <div className="skeleton" style={{ height: 22, width: '80%' }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="dash-grid">
+          {[0, 1, 2].map((i) => (
+            <div className="panel" key={i}>
+              <div className="skeleton" style={{ height: 240 }} />
+            </div>
+          ))}
+        </div>
+      </div>
+    )
   }
 
   const { today, productsCount, weekSales, topProducts, recentSales, inventory } = stats

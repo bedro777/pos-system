@@ -67,9 +67,11 @@ function App() {
           </div>
         </header>
 
-        {page === 'dashboard' && <DashboardPage />}
-        {page === 'cashier' && <CashierPage />}
-        {page === 'products' && <ProductsPage />}
+        <div className="route" key={page}>
+          {page === 'dashboard' && <DashboardPage />}
+          {page === 'cashier' && <CashierPage />}
+          {page === 'products' && <ProductsPage />}
+        </div>
       </div>
     </div>
   )

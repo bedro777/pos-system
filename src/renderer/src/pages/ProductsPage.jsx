@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import { useToast } from '../hooks/useToast'
+import Toast from '../components/Toast'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 const emptyForm = {
   id: null,
@@ -16,6 +19,8 @@ function ProductsPage() {
   const [search, setSearch] = useState('')
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const { toast, showToast } = useToast()
 
   async function loadProducts(q = '') {
     const rows = await window.api.products.list(q)
@@ -70,8 +75,10 @@ function ProductsPage() {
     try {
       if (form.id) {
         await window.api.products.update(form.id, payload)
+        showToast('تم حفظ التعديل بنجاح', 'success')
       } else {
         await window.api.products.create(payload)
+        showToast('تمت إضافة الصنف بنجاح', 'success')
       }
       setForm(emptyForm)
       await loadProducts(search)
@@ -80,9 +87,11 @@ function ProductsPage() {
     }
   }
 
-  async function handleDelete(id) {
-    if (!confirm('هل أنت متأكد من حذف هذا الصنف؟')) return
-    await window.api.products.delete(id)
+  async function doDelete() {
+    if (!confirmDelete) return
+    await window.api.products.delete(confirmDelete.id)
+    setConfirmDelete(null)
+    showToast('تم حذف الصنف', 'success')
     await loadProducts(search)
   }
 
@@ -203,7 +212,7 @@ function ProductsPage() {
                 <td>{p.unit}</td>
                 <td className="row-actions">
                   <button onClick={() => editProduct(p)}>✏️</button>
-                  <button onClick={() => handleDelete(p.id)}>🗑️</button>
+                  <button onClick={() => setConfirmDelete(p)}>🗑️</button>
                 </td>
               </tr>
             ))}
@@ -217,6 +226,17 @@ function ProductsPage() {
           </tbody>
         </table>
       </div>
+
+      <ConfirmDialog
+        open={!!confirmDelete}
+        danger
+        title="تأكيد حذف الصنف"
+        message={confirmDelete ? `هل أنت متأكد من حذف "${confirmDelete.name}"؟ لا يمكن التراجع.` : ''}
+        confirmText="حذف"
+        onConfirm={doDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
+      <Toast toast={toast} />
     </div>
   )
 }

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useToast } from '../hooks/useToast'
+import Toast from '../components/Toast'
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -6,7 +8,7 @@ function CashierPage() {
   const [products, setProducts] = useState([])
   const [search, setSearch] = useState('')
   const [cart, setCart] = useState([])
-  const [message, setMessage] = useState(null)
+  const { toast, showToast } = useToast()
   const searchRef = useRef(null)
 
   async function loadProducts() {
@@ -19,6 +21,22 @@ function CashierPage() {
     searchRef.current?.focus()
   }, [])
 
+  // اختصارات الكيبورد: F2 = دفع، Esc = مسح البحث ثم الفاتورة
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === 'F2') {
+        e.preventDefault()
+        handleCheckout()
+      } else if (e.key === 'Escape') {
+        if (search) setSearch('')
+        else if (cart.length) setCart([])
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart, search])
+
   // فلترة المنتجات: مفيش نتائج غير لما المستخدم يكتب/يمسح باركود أو اسم
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -28,21 +46,16 @@ function CashierPage() {
     )
   }, [search, products])
 
-  function flash(text, type = 'info') {
-    setMessage({ text, type })
-    setTimeout(() => setMessage(null), 2500)
-  }
-
   function addToCart(product) {
     if (product.quantity <= 0) {
-      flash(`الصنف "${product.name}" غير متوفر بالمخزون`, 'error')
+      showToast(`الصنف "${product.name}" غير متوفر بالمخزون`, 'error')
       return
     }
     setCart((prev) => {
       const existing = prev.find((i) => i.productId === product.id)
       if (existing) {
         if (existing.quantity >= product.quantity) {
-          flash(`الكمية المتاحة من "${product.name}" هي ${product.quantity} فقط`, 'error')
+          showToast(`الكمية المتاحة من "${product.name}" هي ${product.quantity} فقط`, 'error')
           return prev
         }
         return prev.map((i) =>
@@ -84,7 +97,7 @@ function CashierPage() {
           if (i.productId !== productId) return i
           const next = i.quantity + delta
           if (next > i.maxQuantity) {
-            flash(`الكمية المتاحة ${i.maxQuantity} فقط`, 'error')
+            showToast(`الكمية المتاحة ${i.maxQuantity} فقط`, 'error')
             return i
           }
           return { ...i, quantity: Math.max(0, next) }
@@ -112,11 +125,11 @@ function CashierPage() {
         }))
       )
       setCart([])
-      flash(`✅ تم البيع بنجاح — فاتورة #${res.saleId} بإجمالي ${fmt(res.total)} ج.م`, 'success')
+      showToast(`✅ تم البيع بنجاح — فاتورة #${res.saleId} بإجمالي ${fmt(res.total)} ج.م`, 'success')
       await loadProducts()
       searchRef.current?.focus()
     } catch (err) {
-      flash('حصل خطأ أثناء إتمام البيع', 'error')
+      showToast('حصل خطأ أثناء إتمام البيع', 'error')
     }
   }
 
@@ -222,7 +235,7 @@ function CashierPage() {
             <button
               className="btn-hold"
               disabled={cart.length === 0}
-              onClick={() => flash('ميزة تعليق الفاتورة قريبًا', 'info')}
+              onClick={() => showToast('ميزة تعليق الفاتورة قريبًا', 'info')}
             >
               ⏸ تعليق
             </button>
@@ -230,10 +243,15 @@ function CashierPage() {
               🗑 مسح
             </button>
           </div>
+          <div className="shortcuts-hint">
+            <span><kbd>F2</kbd> دفع</span>
+            <span><kbd>Esc</kbd> مسح</span>
+            <span><kbd>Enter</kbd> إضافة الباركود</span>
+          </div>
         </div>
       </div>
 
-      {message && <div className={`toast ${message.type}`}>{message.text}</div>}
+      <Toast toast={toast} />
     </div>
   )
 }
