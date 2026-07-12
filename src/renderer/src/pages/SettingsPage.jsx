@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Users, Store, Plus, Pencil, Trash2, Save, ShieldCheck } from 'lucide-react'
+import { Users, Store, Plus, Pencil, Trash2, Save, ShieldCheck, DatabaseBackup, Download, Upload } from 'lucide-react'
 import { SECTIONS, PERMISSION_SECTIONS, ROLE_LABEL } from '../sections'
 import { useToast } from '../hooks/useToast'
 import Toast from '../components/Toast'
@@ -24,13 +24,14 @@ function SettingsPage({ currentUser, onSettingsChange }) {
         <button className={`tab ${tab === 'store' ? 'active' : ''}`} onClick={() => setTab('store')}>
           <Store size={17} /> بيانات المحل
         </button>
+        <button className={`tab ${tab === 'backup' ? 'active' : ''}`} onClick={() => setTab('backup')}>
+          <DatabaseBackup size={17} /> النسخ الاحتياطي
+        </button>
       </div>
 
-      {tab === 'users' ? (
-        <UsersTab currentUser={currentUser} showToast={showToast} />
-      ) : (
-        <StoreTab showToast={showToast} onSettingsChange={onSettingsChange} />
-      )}
+      {tab === 'users' && <UsersTab currentUser={currentUser} showToast={showToast} />}
+      {tab === 'store' && <StoreTab showToast={showToast} onSettingsChange={onSettingsChange} />}
+      {tab === 'backup' && <BackupTab showToast={showToast} />}
 
       <Toast toast={toast} />
     </div>
@@ -251,6 +252,66 @@ function StoreTab({ showToast, onSettingsChange }) {
         </button>
       </div>
     </form>
+  )
+}
+
+function BackupTab({ showToast }) {
+  const [busy, setBusy] = useState(false)
+  const [confirmRestore, setConfirmRestore] = useState(false)
+
+  async function doBackup() {
+    setBusy(true)
+    try {
+      const res = await window.api.backup.now()
+      if (res.ok) showToast('تم حفظ النسخة الاحتياطية', 'success')
+    } catch {
+      showToast('حصل خطأ أثناء النسخ', 'error')
+    }
+    setBusy(false)
+  }
+
+  async function doRestore() {
+    setConfirmRestore(false)
+    // البرنامج هيعيد التشغيل تلقائيًا بعد الاسترجاع
+    await window.api.backup.restore()
+  }
+
+  return (
+    <div className="panel" style={{ maxWidth: 620 }}>
+      <div className="panel-title" style={{ marginBottom: 8 }}>النسخ الاحتياطي</div>
+      <p className="muted-hint" style={{ marginBottom: 20, lineHeight: 1.8 }}>
+        احفظ نسخة من كل بيانات البرنامج (المنتجات، الفواتير، الديون...) على فلاشة أو أي مكان.
+        وكمان البرنامج بياخد <b>نسخة تلقائية كل ما تقفله</b>.
+      </p>
+
+      <div className="backup-actions">
+        <button className="backup-btn" disabled={busy} onClick={doBackup}>
+          <Download size={20} />
+          <div>
+            <b>نسخة احتياطية الآن</b>
+            <span>تختار مكان الحفظ (فلاشة مثلاً)</span>
+          </div>
+        </button>
+
+        <button className="backup-btn danger" onClick={() => setConfirmRestore(true)}>
+          <Upload size={20} />
+          <div>
+            <b>استرجاع نسخة</b>
+            <span>يستبدل البيانات الحالية ويعيد التشغيل</span>
+          </div>
+        </button>
+      </div>
+
+      <ConfirmDialog
+        open={confirmRestore}
+        danger
+        title="استرجاع نسخة احتياطية"
+        message="ده هيستبدل كل البيانات الحالية بالنسخة اللي هتختارها، والبرنامج هيعيد التشغيل. متأكد؟"
+        confirmText="اختيار النسخة"
+        onConfirm={doRestore}
+        onCancel={() => setConfirmRestore(false)}
+      />
+    </div>
   )
 }
 

@@ -12,6 +12,7 @@ import {
 } from './db/products'
 import { createSale, getDailySales, getInvoices, getInvoiceDetails, returnInvoice } from './db/sales'
 import { getDashboardStats } from './db/stats'
+import { backupNow, autoBackup, restoreBackup } from './backup'
 import { loginUsers, listUsers, createUser, updateUser, deleteUser, login, loginByName, PERMISSION_KEYS } from './db/auth'
 import { getSettings, updateSettings } from './db/settings'
 import { getInventorySummary, addStock, stocktake, getMovements } from './db/inventory'
@@ -71,6 +72,15 @@ app.whenReady().then(async () => {
   })
 })
 
+// نسخة احتياطية تلقائية عند إغلاق البرنامج
+let didAutoBackup = false
+app.on('before-quit', () => {
+  if (!didAutoBackup) {
+    didAutoBackup = true
+    autoBackup()
+  }
+})
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()
@@ -122,6 +132,17 @@ ipcMain.handle('inventory:summary', () => getInventorySummary())
 ipcMain.handle('inventory:addStock', (_e, id, qty, price) => addStock(id, qty, price))
 ipcMain.handle('inventory:stocktake', (_e, id, actual) => stocktake(id, actual))
 ipcMain.handle('inventory:movements', (_e, id) => getMovements(id))
+
+// ===== النسخ الاحتياطي =====
+ipcMain.handle('backup:now', () => backupNow(mainWindow))
+ipcMain.handle('backup:restore', async () => {
+  const res = await restoreBackup(mainWindow)
+  if (res.ok) {
+    app.relaunch()
+    app.exit(0)
+  }
+  return res
+})
 
 // ===== العملاء والديون =====
 ipcMain.handle('debts:search', (_e, q) => searchCustomers(q))

@@ -67,6 +67,11 @@ const api = {
     payments: (id) => ipcRenderer.invoke('debts:payments', id),
     balance: (id) => ipcRenderer.invoke('debts:balance', id),
     addPayment: (id, amount) => ipcRenderer.invoke('debts:addPayment', id, amount)
+  },
+
+  backup: {
+    now: () => ipcRenderer.invoke('backup:now'),
+    restore: () => ipcRenderer.invoke('backup:restore')
   }
 }
 
