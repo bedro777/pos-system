@@ -36,7 +36,12 @@ CREATE TABLE IF NOT EXISTS stock_movements (
 -- الفواتير (عمليات البيع)
 CREATE TABLE IF NOT EXISTS sales (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day_seq INTEGER NOT NULL DEFAULT 0,
   total REAL NOT NULL,
+  payment_method TEXT NOT NULL DEFAULT 'نقدي',
+  payment_type TEXT NOT NULL DEFAULT 'cash',
+  paid_amount REAL,
+  status TEXT NOT NULL DEFAULT 'paid',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -48,7 +53,8 @@ CREATE TABLE IF NOT EXISTS sale_items (
   product_name TEXT NOT NULL,
   unit_price REAL NOT NULL,
   quantity REAL NOT NULL,
-  line_total REAL NOT NULL
+  line_total REAL NOT NULL,
+  returned_qty REAL NOT NULL DEFAULT 0
 );
 
 -- المستخدمين (مدير/كاشير) مع الصلاحيات

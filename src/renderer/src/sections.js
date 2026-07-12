@@ -14,7 +14,7 @@ export const SECTIONS = {
   dashboard: { label: 'لوحة التحكم', Icon: LayoutDashboard },
   products: { label: 'المنتجات', Icon: Package },
   inventory: { label: 'المخزون', Icon: Boxes, soon: true },
-  invoices: { label: 'الفواتير', Icon: ReceiptText, soon: true },
+  invoices: { label: 'الفواتير', Icon: ReceiptText },
   debts: { label: 'الديون', Icon: Wallet, soon: true },
   settings: { label: 'الإعدادات', Icon: Settings, managerOnly: true }
 }

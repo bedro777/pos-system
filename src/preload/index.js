@@ -19,8 +19,13 @@ const api = {
   },
 
   sales: {
-    create: (items) => ipcRenderer.invoke('sales:create', items),
+    create: (items, payment) => ipcRenderer.invoke('sales:create', items, payment),
     daily: (date) => ipcRenderer.invoke('sales:daily', date)
+  },
+
+  invoices: {
+    list: (filters) => ipcRenderer.invoke('invoices:list', filters),
+    details: (id) => ipcRenderer.invoke('invoices:details', id)
   },
 
   dashboard: {

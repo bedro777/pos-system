@@ -12,12 +12,14 @@ import {
 } from 'lucide-react'
 import { useToast } from '../hooks/useToast'
 import Toast from '../components/Toast'
+import PaymentModal from '../components/PaymentModal'
 import { fmt } from '../utils/format'
 
 function CashierPage() {
   const [products, setProducts] = useState([])
   const [search, setSearch] = useState('')
   const [cart, setCart] = useState([])
+  const [payOpen, setPayOpen] = useState(false)
   const { toast, showToast } = useToast()
   const searchRef = useRef(null)
 
@@ -126,8 +128,12 @@ function CashierPage() {
   const total = cart.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0)
   const count = cart.reduce((sum, i) => sum + i.quantity, 0)
 
-  async function handleCheckout() {
+  function handleCheckout() {
     if (cart.length === 0) return
+    setPayOpen(true)
+  }
+
+  async function finishSale(payment) {
     try {
       const res = await window.api.sales.create(
         cart.map((i) => ({
@@ -135,10 +141,12 @@ function CashierPage() {
           name: i.name,
           unitPrice: i.unitPrice,
           quantity: i.quantity
-        }))
+        })),
+        payment
       )
+      setPayOpen(false)
       setCart([])
-      showToast(`تم البيع بنجاح — فاتورة #${res.saleId} بإجمالي ${fmt(res.total)} ج.م`, 'success')
+      showToast(`تم البيع بنجاح — فاتورة #${res.daySeq} (${payment.method})`, 'success')
       await loadProducts()
       searchRef.current?.focus()
     } catch (err) {
@@ -263,6 +271,12 @@ function CashierPage() {
         </div>
       </div>
 
+      <PaymentModal
+        open={payOpen}
+        total={total}
+        onConfirm={finishSale}
+        onClose={() => setPayOpen(false)}
+      />
       <Toast toast={toast} />
     </div>
   )

@@ -21,9 +21,33 @@ export function initDatabase() {
 }
 
 // ترقيات على قواعد البيانات القديمة اللي اتعملت قبل إضافة أعمدة جديدة
+function addColumnIfMissing(table, column, definition) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all()
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
+    return true
+  }
+  return false
+}
+
 function migrate() {
-  const cols = db.prepare('PRAGMA table_info(products)').all()
-  if (!cols.some((c) => c.name === 'active')) {
-    db.exec('ALTER TABLE products ADD COLUMN active INTEGER NOT NULL DEFAULT 1')
+  addColumnIfMissing('products', 'active', 'INTEGER NOT NULL DEFAULT 1')
+
+  // أعمدة الفواتير الجديدة
+  const addedDaySeq = addColumnIfMissing('sales', 'day_seq', 'INTEGER NOT NULL DEFAULT 0')
+  addColumnIfMissing('sales', 'payment_method', "TEXT NOT NULL DEFAULT 'نقدي'")
+  addColumnIfMissing('sales', 'payment_type', "TEXT NOT NULL DEFAULT 'cash'")
+  addColumnIfMissing('sales', 'paid_amount', 'REAL')
+  addColumnIfMissing('sales', 'status', "TEXT NOT NULL DEFAULT 'paid'")
+  addColumnIfMissing('sale_items', 'returned_qty', 'REAL NOT NULL DEFAULT 0')
+
+  // تعبئة الترقيم اليومي للفواتير القديمة (رقم متسلسل داخل كل يوم)
+  if (addedDaySeq) {
+    db.exec(`
+      UPDATE sales SET day_seq = (
+        SELECT COUNT(*) FROM sales s2
+        WHERE date(s2.created_at) = date(sales.created_at) AND s2.id <= sales.id
+      ) WHERE day_seq = 0
+    `)
   }
 }
