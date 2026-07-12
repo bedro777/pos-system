@@ -162,11 +162,10 @@ body {
   height: 100vh;
 }
 
-/* ===== الشريط الجانبي (أبيض نظيف) ===== */
+/* ===== الشريط الجانبي (كحلي غامق) ===== */
 .sidebar {
   width: 244px;
-  background: var(--card);
-  border-left: 1px solid var(--border);
+  background: linear-gradient(180deg, #16233f 0%, #111c33 100%);
   display: flex;
   flex-direction: column;
   padding: 18px 14px;
@@ -178,7 +177,7 @@ body {
   align-items: center;
   gap: 11px;
   padding: 4px 8px 20px;
-  color: var(--text);
+  color: #fff;
 }
 
 .brand-logo {
@@ -206,7 +205,7 @@ body {
 
 .brand-text small {
   font-size: 11px;
-  color: var(--text-muted);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .menu {
@@ -220,7 +219,7 @@ body {
 .menu-label {
   font-size: 11px;
   font-weight: 700;
-  color: var(--text-muted);
+  color: rgba(255, 255, 255, 0.4);
   padding: 8px 12px 6px;
   letter-spacing: 0.3px;
 }
@@ -235,7 +234,7 @@ body {
   border: none;
   border-radius: 11px;
   background: transparent;
-  color: #475569;
+  color: rgba(255, 255, 255, 0.72);
   font-size: 14px;
   font-family: inherit;
   cursor: pointer;
@@ -244,56 +243,46 @@ body {
 }
 
 .menu-item .menu-icon {
-  color: #94a3b8;
+  color: rgba(255, 255, 255, 0.5);
   flex-shrink: 0;
   transition: color 0.15s;
 }
 
 .menu-item:hover:not(:disabled) {
-  background: #f1f5f9;
-  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
 }
 
 .menu-item:hover:not(:disabled) .menu-icon {
-  color: var(--text);
+  color: #fff;
 }
 
 .menu-item.active {
-  background: var(--blue-bg);
-  color: var(--primary);
+  background: var(--accent-grad);
+  color: #fff;
   font-weight: 700;
+  box-shadow: 0 8px 18px -6px rgba(79, 70, 229, 0.7);
 }
 
 .menu-item.active .menu-icon {
-  color: var(--primary);
-}
-
-.menu-item.active::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0;
-  top: 22%;
-  height: 56%;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--primary);
+  color: #fff;
 }
 
 .menu-item:disabled {
   cursor: not-allowed;
-  color: #cbd5e1;
+  color: rgba(255, 255, 255, 0.28);
 }
 
 .menu-item:disabled .menu-icon {
-  color: #cbd5e1;
+  color: rgba(255, 255, 255, 0.28);
 }
 
 .soon-tag {
   margin-inline-start: auto;
   font-size: 9px;
   font-weight: 700;
-  color: #b6c0d1;
-  background: #f1f5f9;
+  color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
   padding: 2px 6px;
   border-radius: 6px;
 }
@@ -302,9 +291,9 @@ body {
   margin-top: 10px;
   padding: 13px;
   border-radius: 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
   font-size: 12px;
   display: flex;
   align-items: center;
