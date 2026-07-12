@@ -9,7 +9,9 @@ import {
   Wallet,
   Pause,
   Trash2,
-  Scale
+  Scale,
+  Bookmark,
+  RotateCcw
 } from 'lucide-react'
 import { useToast } from '../hooks/useToast'
 import Toast from '../components/Toast'
@@ -18,6 +20,16 @@ import PaymentModal from '../components/PaymentModal'
 import { fmt } from '../utils/format'
 import { printReceipt } from '../utils/printReceipt'
 
+// الفواتير المعلّقة بتتخزن في المتصفح (تفضل موجودة حتى بعد إعادة التشغيل)
+const HELD_KEY = 'pos_held_carts'
+const loadHeld = () => {
+  try {
+    return JSON.parse(localStorage.getItem(HELD_KEY) || '[]')
+  } catch {
+    return []
+  }
+}
+
 function CashierPage() {
   const [products, setProducts] = useState([])
   const [search, setSearch] = useState('')
@@ -25,8 +37,51 @@ function CashierPage() {
   const [payOpen, setPayOpen] = useState(false)
   const [weightProduct, setWeightProduct] = useState(null)
   const [storeName, setStoreName] = useState('كاشير مصر')
+  const [heldCarts, setHeldCarts] = useState(loadHeld)
+  const [holdOpen, setHoldOpen] = useState(false)
+  const [heldListOpen, setHeldListOpen] = useState(false)
   const { toast, showToast } = useToast()
   const searchRef = useRef(null)
+
+  function persistHeld(list) {
+    setHeldCarts(list)
+    localStorage.setItem(HELD_KEY, JSON.stringify(list))
+  }
+
+  // تعليق الفاتورة الحالية
+  function doHold(label) {
+    if (cart.length === 0) return
+    const entry = {
+      id: Date.now(),
+      label: (label || '').trim(),
+      cart,
+      total,
+      count,
+      time: new Date().toISOString()
+    }
+    persistHeld([entry, ...heldCarts])
+    setCart([])
+    setHoldOpen(false)
+    showToast('تم تعليق الفاتورة', 'info')
+    searchRef.current?.focus()
+  }
+
+  // استرجاع فاتورة معلّقة
+  function resumeHeld(entry) {
+    if (cart.length > 0) {
+      showToast('علّق أو خلّص الفاتورة الحالية الأول', 'error')
+      return
+    }
+    setCart(entry.cart)
+    persistHeld(heldCarts.filter((h) => h.id !== entry.id))
+    setHeldListOpen(false)
+    showToast('تم استرجاع الفاتورة', 'success')
+    searchRef.current?.focus()
+  }
+
+  function deleteHeld(id) {
+    persistHeld(heldCarts.filter((h) => h.id !== id))
+  }
 
   async function loadProducts() {
     const rows = await window.api.products.list('')
@@ -254,6 +309,13 @@ function CashierPage() {
           )}
         </form>
 
+        {heldCarts.length > 0 && (
+          <button className="held-bar" onClick={() => setHeldListOpen(true)}>
+            <Bookmark size={16} /> فواتير معلّقة
+            <span className="held-count">{heldCarts.length}</span>
+          </button>
+        )}
+
         <div className="invoice-table-wrap">
           <table className="invoice-table">
             <thead>
@@ -343,7 +405,7 @@ function CashierPage() {
             <button
               className="btn-hold"
               disabled={cart.length === 0}
-              onClick={() => showToast('ميزة تعليق الفاتورة قريبًا', 'info')}
+              onClick={() => setHoldOpen(true)}
             >
               <Pause size={15} strokeWidth={2} /> تعليق
             </button>
@@ -359,6 +421,17 @@ function CashierPage() {
           product={weightProduct}
           onConfirm={confirmWeight}
           onClose={() => setWeightProduct(null)}
+        />
+      )}
+
+      {holdOpen && <HoldModal onConfirm={doHold} onClose={() => setHoldOpen(false)} />}
+
+      {heldListOpen && (
+        <HeldListModal
+          held={heldCarts}
+          onResume={resumeHeld}
+          onDelete={deleteHeld}
+          onClose={() => setHeldListOpen(false)}
         />
       )}
 
@@ -426,6 +499,61 @@ function WeightModal({ product, onConfirm, onClose }) {
           <button type="submit" className="btn-primary">إضافة للفاتورة</button>
         </div>
       </form>
+    </Modal>
+  )
+}
+
+// نافذة تعليق: اسم/ملاحظة اختيارية للفاتورة
+function HoldModal({ onConfirm, onClose }) {
+  const [label, setLabel] = useState('')
+  return (
+    <Modal open onClose={onClose} width={380}>
+      <form className="inv-modal" onSubmit={(e) => { e.preventDefault(); onConfirm(label) }}>
+        <div className="invd-head">
+          <h3><Bookmark size={18} /> تعليق الفاتورة</h3>
+          <button type="button" className="modal-x" onClick={onClose}><X size={18} /></button>
+        </div>
+        <div className="field">
+          <label>اسم أو ملاحظة (اختياري)</label>
+          <input autoFocus value={label} onChange={(e) => setLabel(e.target.value)} placeholder="مثال: عميل الجاكيت الأزرق" />
+        </div>
+        <div className="invd-actions">
+          <button type="submit" className="btn-primary">تعليق</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+// نافذة الفواتير المعلّقة
+function HeldListModal({ held, onResume, onDelete, onClose }) {
+  const t = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return (
+    <Modal open onClose={onClose} width={460}>
+      <div className="inv-modal">
+        <div className="invd-head">
+          <h3><Bookmark size={18} /> الفواتير المعلّقة ({held.length})</h3>
+          <button type="button" className="modal-x" onClick={onClose}><X size={18} /></button>
+        </div>
+        <div className="held-list">
+          {held.map((h) => (
+            <div className="held-row" key={h.id}>
+              <div className="held-info">
+                <b>{h.label || `فاتورة ${t(h.time)}`}</b>
+                <small>{h.count} صنف • {fmt(h.total)} ج.م • {t(h.time)}</small>
+              </div>
+              <div className="held-actions">
+                <button className="btn-mini primary" onClick={() => onResume(h)}>
+                  <RotateCcw size={15} /> استرجاع
+                </button>
+                <button className="btn-mini" onClick={() => onDelete(h.id)}>
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </Modal>
   )
 }
