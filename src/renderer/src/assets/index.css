@@ -1482,102 +1482,206 @@ td {
   filter: brightness(0.95);
 }
 
-/* ===== شاشة تسجيل الدخول ===== */
-.login-screen {
+/* ===== شاشة تسجيل الدخول (مقسومة) ===== */
+.login-split {
   height: 100vh;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #16233f 0%, #1c3260 55%, #0f1830 100%);
-  padding: 20px;
+  background: var(--bg);
 }
 
-.login-card {
-  width: 100%;
-  max-width: 380px;
-  background: var(--card);
-  border-radius: 24px;
-  padding: 36px 32px;
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5);
-  display: flex;
-  flex-direction: column;
-  animation: modalIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.login-logo {
-  width: 62px;
-  height: 62px;
-  border-radius: 18px;
-  background: var(--accent-grad);
+/* الجانب الكحلي المميّز */
+.login-brand {
+  width: 42%;
+  min-width: 320px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(150deg, #1c3260 0%, #16233f 60%, #0f1830 100%);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 16px;
-  box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.6);
+  padding: 40px;
 }
 
-.login-store {
-  text-align: center;
-  font-size: 22px;
+.lb-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+}
+.lb-blob-1 {
+  width: 320px;
+  height: 320px;
+  background: #4f46e5;
+  opacity: 0.5;
+  top: -90px;
+  inset-inline-start: -80px;
+}
+.lb-blob-2 {
+  width: 300px;
+  height: 300px;
+  background: #10b981;
+  opacity: 0.32;
+  bottom: -90px;
+  inset-inline-end: -70px;
+}
+
+.lb-content {
+  position: relative;
+  z-index: 1;
+  max-width: 320px;
+  animation: riseIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.lb-logo {
+  width: 66px;
+  height: 66px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 22px;
+  backdrop-filter: blur(6px);
+}
+
+.lb-content h1 {
+  font-size: 30px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.lb-content > p {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 15px;
+  line-height: 1.7;
+  margin-bottom: 30px;
+}
+
+.lb-features {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lb-features li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.9);
+}
+.lbf-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #a5b4fc;
+  flex-shrink: 0;
+}
+
+/* جانب الفورم */
+.login-form-side {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.login-form {
+  width: 100%;
+  max-width: 380px;
+  animation: riseIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.lf-title {
+  font-size: 26px;
   font-weight: 800;
 }
-
-.login-sub {
-  text-align: center;
+.lf-sub {
   color: var(--text-muted);
-  font-size: 14px;
-  margin-bottom: 24px;
+  font-size: 15px;
+  margin-bottom: 26px;
 }
 
 .login-label {
+  display: block;
   font-size: 13px;
   color: var(--text-muted);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-weight: 600;
 }
 
-.login-select-wrap,
+.user-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.user-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.18s, transform 0.18s, box-shadow 0.18s, background 0.18s;
+}
+.user-tile:hover {
+  border-color: #c7d2fe;
+  transform: translateY(-2px);
+}
+.user-tile.sel {
+  border-color: var(--primary);
+  background: var(--blue-bg);
+  box-shadow: 0 8px 20px -8px rgba(79, 70, 229, 0.4);
+}
+
+.ut-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--accent-grad);
+}
+.ut-avatar.manager {
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+.ut-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ut-role {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 .login-input-wrap {
   position: relative;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
-
-.login-select {
-  width: 100%;
-  appearance: none;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 13px 16px;
-  font-size: 15px;
-  font-family: inherit;
-  color: var(--text);
-  cursor: pointer;
-  outline: none;
-}
-
-.login-select:focus {
-  border-color: var(--primary);
-}
-
-.login-select-ico {
-  position: absolute;
-  inset-inline-start: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
 .login-input-wrap input {
   width: 100%;
-  padding: 13px 44px 13px 16px;
+  padding: 14px 44px 14px 16px;
   border-radius: 12px;
   background: var(--bg);
   font-size: 15px;
 }
-
 .login-input-ico {
   position: absolute;
   inset-inline-start: 14px;
@@ -1593,11 +1697,12 @@ td {
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 14px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   text-align: center;
 }
 
 .login-btn {
+  width: 100%;
   background: var(--accent-grad);
   color: #fff;
   border: none;
@@ -1613,15 +1718,12 @@ td {
   gap: 8px;
   transition: filter 0.15s, transform 0.12s;
 }
-
 .login-btn:hover:not(:disabled) {
-  filter: brightness(1.05);
+  filter: brightness(1.06);
 }
-
 .login-btn:active:not(:disabled) {
   transform: scale(0.98);
 }
-
 .login-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -1636,6 +1738,13 @@ td {
   border: 1px dashed var(--border);
   padding: 10px;
   border-radius: 10px;
+}
+
+/* على الشاشات الضيقة نخفي الجانب الكحلي */
+@media (max-width: 720px) {
+  .login-brand {
+    display: none;
+  }
 }
 
 /* ===== التبويبات ===== */
