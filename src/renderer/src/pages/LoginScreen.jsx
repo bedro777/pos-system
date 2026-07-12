@@ -9,8 +9,10 @@ import {
   ScanLine,
   ShieldCheck,
   Zap,
-  TrendingUp
+  TrendingUp,
+  ChevronDown
 } from 'lucide-react'
+import { ROLE_LABEL } from '../sections'
 import { useToast } from '../hooks/useToast'
 import Toast from '../components/Toast'
 
@@ -21,14 +23,27 @@ function LoginScreen({ storeName, onLogin }) {
   const [remember, setRemember] = useState(true)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [users, setUsers] = useState([])
+  const [dropOpen, setDropOpen] = useState(false)
   const { toast, showToast } = useToast()
   const nameRef = useRef(null)
+  const passRef = useRef(null)
 
   useEffect(() => {
+    window.api.auth.loginUsers().then(setUsers)
     const last = localStorage.getItem('pos_last_user')
     if (last) setName(last)
     nameRef.current?.focus()
   }, [])
+
+  const userMatches = users.filter((u) => !name.trim() || u.name.includes(name.trim()))
+
+  function pickUser(u) {
+    setName(u.name)
+    setDropOpen(false)
+    setError('')
+    setTimeout(() => passRef.current?.focus(), 30)
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -114,9 +129,40 @@ function LoginScreen({ storeName, onLogin }) {
               <input
                 ref={nameRef}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="أدخل اسم المستخدم"
+                onChange={(e) => {
+                  setName(e.target.value)
+                  setDropOpen(true)
+                }}
+                onFocus={() => setDropOpen(true)}
+                onBlur={() => setTimeout(() => setDropOpen(false), 150)}
+                placeholder="أدخل اسم المستخدم أو اختر"
               />
+              <button
+                type="button"
+                className="fld-eye fld-chevron"
+                tabIndex={-1}
+                onClick={() => setDropOpen((o) => !o)}
+              >
+                <ChevronDown size={18} />
+              </button>
+              {dropOpen && userMatches.length > 0 && (
+                <div className="user-dropdown">
+                  {userMatches.map((u) => (
+                    <button
+                      type="button"
+                      key={u.id}
+                      className="ud-item"
+                      onMouseDown={() => pickUser(u)}
+                    >
+                      <span className={`ud-avatar ${u.role}`}>{u.name.charAt(0)}</span>
+                      <span className="ud-text">
+                        <span className="ud-name">{u.name}</span>
+                        <span className="ud-role">{ROLE_LABEL[u.role] || u.role}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <label className="fld-label">كلمة المرور</label>
