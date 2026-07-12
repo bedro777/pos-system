@@ -43,7 +43,7 @@ function getTodayStats() {
 }
 
 function getProductsCount() {
-  return db.prepare('SELECT COUNT(*) AS c FROM products').get().c
+  return db.prepare('SELECT COUNT(*) AS c FROM products WHERE active = 1').get().c
 }
 
 // مبيعات آخر ٧ أيام (لرسم الخط)
@@ -98,7 +98,7 @@ function getInventorySummary() {
          SUM(CASE WHEN quantity > low_stock_threshold THEN 1 ELSE 0 END) AS inStock,
          SUM(CASE WHEN quantity <= low_stock_threshold AND quantity > 0 THEN 1 ELSE 0 END) AS lowStock,
          SUM(CASE WHEN quantity <= 0 THEN 1 ELSE 0 END) AS outOfStock
-       FROM products`
+       FROM products WHERE active = 1`
     )
     .get()
 

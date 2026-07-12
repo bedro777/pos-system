@@ -13,4 +13,13 @@ export function initDatabase() {
   // WAL بيخلي القراءة والكتابة أسرع وأأمن
   db.pragma('journal_mode = WAL')
   db.exec(schema)
+  migrate()
+}
+
+// ترقيات على قواعد البيانات القديمة اللي اتعملت قبل إضافة أعمدة جديدة
+function migrate() {
+  const cols = db.prepare('PRAGMA table_info(products)').all()
+  if (!cols.some((c) => c.name === 'active')) {
+    db.exec('ALTER TABLE products ADD COLUMN active INTEGER NOT NULL DEFAULT 1')
+  }
 }

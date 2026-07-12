@@ -62,15 +62,16 @@ function CashierPage() {
           i.productId === product.id ? { ...i, quantity: i.quantity + 1 } : i
         )
       }
+      // أحدث منتج يتحط في أول القائمة (فوق) عشان الكاشير يشوفه على طول
       return [
-        ...prev,
         {
           productId: product.id,
           name: product.name,
           unitPrice: product.sale_price,
           quantity: 1,
           maxQuantity: product.quantity
-        }
+        },
+        ...prev
       ]
     })
   }
@@ -220,10 +221,6 @@ function CashierPage() {
         </div>
 
         <div className="invoice-footer">
-          <div className="sub-row">
-            <span>المجموع</span>
-            <span>{fmt(total)} ج.م</span>
-          </div>
           <div className="total-row">
             <span>الإجمالي</span>
             <strong>{fmt(total)} ج.م</strong>

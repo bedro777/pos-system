@@ -5,14 +5,14 @@ export function listProducts(search = '') {
   return db
     .prepare(
       `SELECT * FROM products
-       WHERE name LIKE ? OR barcode LIKE ?
+       WHERE active = 1 AND (name LIKE ? OR barcode LIKE ?)
        ORDER BY name ASC`
     )
     .all(like, like)
 }
 
 export function getProductByBarcode(barcode) {
-  return db.prepare('SELECT * FROM products WHERE barcode = ?').get(barcode) || null
+  return db.prepare('SELECT * FROM products WHERE barcode = ? AND active = 1').get(barcode) || null
 }
 
 export function createProduct(product) {
@@ -60,7 +60,9 @@ export function updateProduct(id, product) {
 }
 
 export function deleteProduct(id) {
-  db.prepare('DELETE FROM products WHERE id = ?').run(id)
+  // حذف ناعم: الصنف يختفي من القوائم لكن سجل مبيعاته يفضل محفوظ.
+  // بنفرّغ الباركود عشان نقدر نعيد استخدامه لصنف جديد.
+  db.prepare("UPDATE products SET active = 0, barcode = NULL, updated_at = datetime('now') WHERE id = ?").run(id)
 }
 
 export function listCategories() {

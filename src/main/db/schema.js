@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS products (
   quantity REAL NOT NULL DEFAULT 0,
   unit TEXT NOT NULL DEFAULT 'قطعة',
   low_stock_threshold REAL NOT NULL DEFAULT 5,
+  active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
