@@ -12,6 +12,8 @@ import {
 } from './db/products'
 import { createSale, getDailySales } from './db/sales'
 import { getDashboardStats } from './db/stats'
+import { loginUsers, listUsers, createUser, updateUser, deleteUser, login, PERMISSION_KEYS } from './db/auth'
+import { getSettings, updateSettings } from './db/settings'
 
 let mainWindow
 
@@ -85,3 +87,16 @@ ipcMain.handle('sales:daily', (_e, date) => getDailySales(date))
 
 // ===== لوحة التحكم =====
 ipcMain.handle('dashboard:stats', () => getDashboardStats())
+
+// ===== المصادقة والمستخدمين =====
+ipcMain.handle('auth:loginUsers', () => loginUsers())
+ipcMain.handle('auth:login', (_e, id, password) => login(id, password))
+ipcMain.handle('auth:permissionKeys', () => PERMISSION_KEYS)
+ipcMain.handle('users:list', () => listUsers())
+ipcMain.handle('users:create', (_e, user) => createUser(user))
+ipcMain.handle('users:update', (_e, id, user) => updateUser(id, user))
+ipcMain.handle('users:delete', (_e, id) => deleteUser(id))
+
+// ===== الإعدادات =====
+ipcMain.handle('settings:get', () => getSettings())
+ipcMain.handle('settings:update', (_e, data) => updateSettings(data))

@@ -25,6 +25,24 @@ const api = {
 
   dashboard: {
     stats: () => ipcRenderer.invoke('dashboard:stats')
+  },
+
+  auth: {
+    loginUsers: () => ipcRenderer.invoke('auth:loginUsers'),
+    login: (id, password) => ipcRenderer.invoke('auth:login', id, password),
+    permissionKeys: () => ipcRenderer.invoke('auth:permissionKeys')
+  },
+
+  users: {
+    list: () => ipcRenderer.invoke('users:list'),
+    create: (user) => ipcRenderer.invoke('users:create', user),
+    update: (id, user) => ipcRenderer.invoke('users:update', id, user),
+    delete: (id) => ipcRenderer.invoke('users:delete', id)
+  },
+
+  settings: {
+    get: () => ipcRenderer.invoke('settings:get'),
+    update: (data) => ipcRenderer.invoke('settings:update', data)
   }
 }
 

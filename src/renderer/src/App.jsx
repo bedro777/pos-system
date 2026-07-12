@@ -1,38 +1,59 @@
-import { useState } from 'react'
-import {
-  LayoutDashboard,
-  ShoppingCart,
-  Boxes,
-  ReceiptText,
-  Package,
-  Wallet,
-  Settings,
-  Bell,
-  MessageSquare,
-  Headphones
-} from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Bell, MessageSquare, Headphones, LogOut, ShoppingCart } from 'lucide-react'
+import { SECTIONS, MENU_ORDER, ROLE_LABEL } from './sections'
 import DashboardPage from './pages/DashboardPage'
 import CashierPage from './pages/CashierPage'
 import ProductsPage from './pages/ProductsPage'
-
-const MENU = [
-  { key: 'cashier', Icon: ShoppingCart, label: 'نقطة البيع' },
-  { key: 'dashboard', Icon: LayoutDashboard, label: 'لوحة التحكم' },
-  { key: 'products', Icon: Package, label: 'المنتجات' },
-  { key: 'inventory', Icon: Boxes, label: 'المخزون', soon: true },
-  { key: 'invoices', Icon: ReceiptText, label: 'الفواتير', soon: true },
-  { key: 'debts', Icon: Wallet, label: 'الديون', soon: true },
-  { key: 'settings', Icon: Settings, label: 'الإعدادات', soon: true }
-]
+import SettingsPage from './pages/SettingsPage'
+import LoginScreen from './pages/LoginScreen'
 
 const TITLES = {
-  dashboard: 'أهلاً بيك، أدمن 👋',
+  dashboard: 'لوحة التحكم',
   cashier: 'نقطة البيع',
-  products: 'المنتجات والمخزون'
+  products: 'المنتجات والمخزون',
+  settings: 'الإعدادات'
+}
+
+function hasAccess(user, key) {
+  if (!user) return false
+  if (user.role === 'manager') return true
+  if (SECTIONS[key].managerOnly) return false
+  return user.permissions.includes(key)
 }
 
 function App() {
+  const [user, setUser] = useState(null)
+  const [settings, setSettings] = useState({ store_name: 'كاشير مصر', phone: '' })
   const [page, setPage] = useState('cashier')
+
+  function loadSettings() {
+    window.api.settings.get().then(setSettings)
+  }
+
+  useEffect(() => {
+    loadSettings()
+  }, [])
+
+  // القائمة المتاحة حسب صلاحيات المستخدم
+  const menu = useMemo(
+    () => MENU_ORDER.filter((key) => hasAccess(user, key)).map((key) => ({ key, ...SECTIONS[key] })),
+    [user]
+  )
+
+  function handleLogin(u) {
+    setUser(u)
+    // أول صفحة متاحة (نفضّل نقطة البيع)
+    const first = MENU_ORDER.find((k) => hasAccess(u, k) && !SECTIONS[k].soon) || 'cashier'
+    setPage(first)
+  }
+
+  function logout() {
+    setUser(null)
+  }
+
+  if (!user) {
+    return <LoginScreen storeName={settings.store_name} onLogin={handleLogin} />
+  }
 
   return (
     <div className="app">
@@ -42,14 +63,14 @@ function App() {
             <ShoppingCart size={20} strokeWidth={2.2} />
           </span>
           <div className="brand-text">
-            <b>كاشير مصر</b>
+            <b>{settings.store_name}</b>
             <small>نقطة بيع</small>
           </div>
         </div>
 
         <nav className="menu">
           <span className="menu-label">الرئيسية</span>
-          {MENU.map((item) => (
+          {menu.map((item) => (
             <button
               key={item.key}
               className={`menu-item ${page === item.key ? 'active' : ''}`}
@@ -82,9 +103,15 @@ function App() {
               <MessageSquare size={18} strokeWidth={1.9} />
             </button>
             <div className="topbar-user">
-              <span className="avatar">أ</span>
-              <span>أدمن</span>
+              <span className="avatar">{user.name.charAt(0)}</span>
+              <div className="topbar-user-info">
+                <b>{user.name}</b>
+                <small>{ROLE_LABEL[user.role]}</small>
+              </div>
             </div>
+            <button className="topbar-icon logout" onClick={logout} title="تسجيل خروج">
+              <LogOut size={18} strokeWidth={1.9} />
+            </button>
           </div>
         </header>
 
@@ -92,6 +119,9 @@ function App() {
           {page === 'dashboard' && <DashboardPage />}
           {page === 'cashier' && <CashierPage />}
           {page === 'products' && <ProductsPage />}
+          {page === 'settings' && (
+            <SettingsPage currentUser={user} onSettingsChange={loadSettings} />
+          )}
         </div>
       </div>
     </div>

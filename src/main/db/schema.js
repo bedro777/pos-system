@@ -50,4 +50,23 @@ CREATE TABLE IF NOT EXISTS sale_items (
   quantity REAL NOT NULL,
   line_total REAL NOT NULL
 );
+
+-- المستخدمين (مدير/كاشير) مع الصلاحيات
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'cashier',
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL,
+  permissions TEXT NOT NULL DEFAULT '[]',
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- إعدادات المحل (صف واحد فقط)
+CREATE TABLE IF NOT EXISTS settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  store_name TEXT NOT NULL DEFAULT 'كاشير مصر',
+  phone TEXT NOT NULL DEFAULT ''
+);
 `

@@ -2,6 +2,8 @@ import Database from 'libsql'
 import { app } from 'electron'
 import { join } from 'path'
 import { schema } from './schema'
+import { seedDefaultAdmin } from './auth'
+import { seedSettings } from './settings'
 
 // قاعدة البيانات بتتخزن في مجلد بيانات المستخدم بتاع ويندوز
 // (مش جوه مجلد البرنامج) عشان تفضل موجودة حتى لو البرنامج اتحدّث
@@ -14,6 +16,8 @@ export function initDatabase() {
   db.pragma('journal_mode = WAL')
   db.exec(schema)
   migrate()
+  seedSettings()
+  seedDefaultAdmin()
 }
 
 // ترقيات على قواعد البيانات القديمة اللي اتعملت قبل إضافة أعمدة جديدة
