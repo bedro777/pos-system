@@ -19,8 +19,8 @@ export function createSale(items, payment = {}) {
      VALUES (?, ?, ?, ?, ?, 'paid')`
   )
   const insertItem = db.prepare(
-    `INSERT INTO sale_items (sale_id, product_id, product_name, unit_price, quantity, line_total)
-     VALUES (?, ?, ?, ?, ?, ?)`
+    `INSERT INTO sale_items (sale_id, product_id, product_name, unit_price, quantity, line_total, is_weight)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
   )
   const decStock = db.prepare(
     `UPDATE products SET quantity = quantity - ?, updated_at = datetime('now') WHERE id = ?`
@@ -41,7 +41,7 @@ export function createSale(items, payment = {}) {
 
     for (const item of items) {
       const lineTotal = item.unitPrice * item.quantity
-      insertItem.run(saleId, item.productId, item.name, item.unitPrice, item.quantity, lineTotal)
+      insertItem.run(saleId, item.productId, item.name, item.unitPrice, item.quantity, lineTotal, item.isWeight ? 1 : 0)
       // المنتجات غير المحدودة (زي اللبان) مبنخصمش من مخزونها
       const p = db.prepare('SELECT is_unlimited FROM products WHERE id = ?').get(item.productId)
       if (!p || !p.is_unlimited) {

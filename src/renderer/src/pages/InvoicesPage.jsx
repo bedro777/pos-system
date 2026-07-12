@@ -196,7 +196,11 @@ function InvoicesPage() {
                       </div>
                     ) : (
                       <>
-                        <span className="invd-qty">{fmt(it.unit_price)} × {it.quantity}</span>
+                        <span className="invd-qty">
+                          {it.is_weight
+                            ? `${fmt(it.unit_price)}/كيلو × ${Math.round(it.quantity * 1000)} جم`
+                            : `${fmt(it.unit_price)} × ${it.quantity}`}
+                        </span>
                         <span className="invd-line">{fmt(it.line_total)}</span>
                       </>
                     )}

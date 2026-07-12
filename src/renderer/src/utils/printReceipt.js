@@ -13,13 +13,16 @@ export function printReceipt(data) {
     : date.toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })
 
   const itemsHtml = (data.items || [])
-    .map(
-      (it) => `
+    .map((it) => {
+      const qtyText = it.is_weight
+        ? `${fmt(it.unit_price)}/كيلو × ${Math.round(it.quantity * 1000)} جم`
+        : `${fmt(it.unit_price)} × ${it.quantity}`
+      return `
       <div class="rc-item">
         <div class="rc-item-name">${esc(it.product_name)}</div>
-        <div class="rc-item-row"><span>${fmt(it.unit_price)} × ${it.quantity}</span><span>${fmt(it.line_total)}</span></div>
+        <div class="rc-item-row"><span>${qtyText}</span><span>${fmt(it.line_total)}</span></div>
       </div>`
-    )
+    })
     .join('')
 
   const html = `

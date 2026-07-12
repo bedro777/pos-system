@@ -126,17 +126,18 @@ function CashierPage() {
     })
   }
 
-  function setWeight(productId, value) {
-    const w = parseFloat(value)
+  // تعديل الوزن من الفاتورة بالجرام (بيتخزن داخليًا بالكيلو)
+  function setWeightGrams(productId, gramsStr) {
+    const g = parseFloat(gramsStr)
+    const kg = isNaN(g) ? 0 : g / 1000
     setCart((prev) =>
       prev.map((i) => {
         if (i.productId !== productId) return i
-        const nw = isNaN(w) ? 0 : w
-        if (nw > i.maxQuantity) {
-          showToast(`المتاح ${i.maxQuantity} كيلو فقط`, 'error')
+        if (kg > i.maxQuantity) {
+          showToast(`المتاح ${Math.round(i.maxQuantity * 1000)} جرام فقط`, 'error')
           return i
         }
-        return { ...i, quantity: nw }
+        return { ...i, quantity: kg }
       })
     )
   }
@@ -199,7 +200,8 @@ function CashierPage() {
             productId: i.productId,
             name: i.name,
             unitPrice: i.unitPrice,
-            quantity: i.quantity
+            quantity: i.quantity,
+            isWeight: i.isWeight
           })),
         payment
       )
@@ -280,12 +282,12 @@ function CashierPage() {
                       <div className="weight-input">
                         <input
                           type="number"
-                          step="0.1"
+                          step="50"
                           min="0"
-                          value={item.quantity}
-                          onChange={(e) => setWeight(item.productId, e.target.value)}
+                          value={Math.round(item.quantity * 1000)}
+                          onChange={(e) => setWeightGrams(item.productId, e.target.value)}
                         />
-                        <span>كيلو</span>
+                        <span>جرام</span>
                       </div>
                     ) : (
                       <div className="qty-stepper">
@@ -371,47 +373,57 @@ function CashierPage() {
   )
 }
 
-// نافذة إدخال الوزن للمنتجات اللي بالكيلو
+// نافذة إدخال الوزن (جرام/كيلو) للمنتجات اللي بالوزن
 function WeightModal({ product, onConfirm, onClose }) {
-  const [weight, setWeight] = useState('')
-  const total = (parseFloat(weight) || 0) * product.sale_price
+  const [value, setValue] = useState('')
+  const [unit, setUnit] = useState('g') // 'g' جرام | 'kg' كيلو
+  const kg = unit === 'g' ? (parseFloat(value) || 0) / 1000 : parseFloat(value) || 0
+  const total = kg * product.sale_price
+
+  const quick = [
+    ['250 جم', 250],
+    ['500 جم', 500],
+    ['750 جم', 750],
+    ['1 كيلو', 1000]
+  ]
+
   return (
-    <Modal open onClose={onClose} width={380}>
-      <form
-        className="inv-modal"
-        onSubmit={(e) => {
-          e.preventDefault()
-          onConfirm(weight)
-        }}
-      >
+    <Modal open onClose={onClose} width={400}>
+      <form className="inv-modal" onSubmit={(e) => { e.preventDefault(); onConfirm(kg) }}>
         <div className="invd-head">
-          <h3>
-            <Scale size={18} /> {product.name}
-          </h3>
-          <button type="button" className="modal-x" onClick={onClose}>
-            <X size={18} />
-          </button>
+          <h3><Scale size={18} /> {product.name}</h3>
+          <button type="button" className="modal-x" onClick={onClose}><X size={18} /></button>
         </div>
         <div className="weight-price">سعر الكيلو: {fmt(product.sale_price)} ج.م</div>
+
         <div className="field">
-          <label>الوزن (كيلو)</label>
-          <input
-            autoFocus
-            type="number"
-            step="0.01"
-            min="0"
-            value={weight}
-            onChange={(e) => setWeight(e.target.value)}
-            placeholder="0.00"
-          />
+          <label>الوزن</label>
+          <div className="weight-entry">
+            <input
+              autoFocus
+              type="number"
+              step={unit === 'g' ? '50' : '0.1'}
+              min="0"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder="0"
+            />
+            <div className="unit-toggle">
+              <button type="button" className={unit === 'g' ? 'active' : ''} onClick={() => setUnit('g')}>جرام</button>
+              <button type="button" className={unit === 'kg' ? 'active' : ''} onClick={() => setUnit('kg')}>كيلو</button>
+            </div>
+          </div>
         </div>
-        <div className="weight-total">
-          الإجمالي: <strong>{fmt(total)} ج.م</strong>
+
+        <div className="quick-weights">
+          {quick.map(([lbl, g]) => (
+            <button type="button" key={g} onClick={() => { setUnit('g'); setValue(String(g)) }}>{lbl}</button>
+          ))}
         </div>
+
+        <div className="weight-total">الإجمالي: <strong>{fmt(total)} ج.م</strong></div>
         <div className="invd-actions">
-          <button type="submit" className="btn-primary">
-            إضافة للفاتورة
-          </button>
+          <button type="submit" className="btn-primary">إضافة للفاتورة</button>
         </div>
       </form>
     </Modal>
