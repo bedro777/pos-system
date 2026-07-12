@@ -30,6 +30,7 @@ const api = {
   auth: {
     loginUsers: () => ipcRenderer.invoke('auth:loginUsers'),
     login: (id, password) => ipcRenderer.invoke('auth:login', id, password),
+    loginByName: (name, password) => ipcRenderer.invoke('auth:loginByName', name, password),
     permissionKeys: () => ipcRenderer.invoke('auth:permissionKeys')
   },
 

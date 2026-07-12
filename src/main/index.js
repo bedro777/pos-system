@@ -12,7 +12,7 @@ import {
 } from './db/products'
 import { createSale, getDailySales } from './db/sales'
 import { getDashboardStats } from './db/stats'
-import { loginUsers, listUsers, createUser, updateUser, deleteUser, login, PERMISSION_KEYS } from './db/auth'
+import { loginUsers, listUsers, createUser, updateUser, deleteUser, login, loginByName, PERMISSION_KEYS } from './db/auth'
 import { getSettings, updateSettings } from './db/settings'
 
 let mainWindow
@@ -91,6 +91,7 @@ ipcMain.handle('dashboard:stats', () => getDashboardStats())
 // ===== المصادقة والمستخدمين =====
 ipcMain.handle('auth:loginUsers', () => loginUsers())
 ipcMain.handle('auth:login', (_e, id, password) => login(id, password))
+ipcMain.handle('auth:loginByName', (_e, name, password) => loginByName(name, password))
 ipcMain.handle('auth:permissionKeys', () => PERMISSION_KEYS)
 ipcMain.handle('users:list', () => listUsers())
 ipcMain.handle('users:create', (_e, user) => createUser(user))

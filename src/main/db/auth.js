@@ -93,9 +93,19 @@ export function deleteUser(id) {
   db.prepare('UPDATE users SET active = 0 WHERE id = ?').run(id)
 }
 
-// تسجيل الدخول: يرجّع بيانات المستخدم بدون كلمة المرور أو null
+// تسجيل الدخول بالمعرّف: يرجّع بيانات المستخدم بدون كلمة المرور أو null
 export function login(id, password) {
   const row = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(id)
+  if (!row) return null
+  if (!checkPassword(password, row.password_hash, row.password_salt)) return null
+  return rowToUser(row)
+}
+
+// تسجيل الدخول بالاسم (المستخدم بيكتب اسمه)
+export function loginByName(name, password) {
+  const row = db
+    .prepare('SELECT * FROM users WHERE name = ? AND active = 1')
+    .get((name || '').trim())
   if (!row) return null
   if (!checkPassword(password, row.password_hash, row.password_salt)) return null
   return rowToUser(row)
