@@ -8,10 +8,12 @@ import {
   Plus,
   Wallet,
   Pause,
-  Trash2
+  Trash2,
+  Scale
 } from 'lucide-react'
 import { useToast } from '../hooks/useToast'
 import Toast from '../components/Toast'
+import Modal from '../components/Modal'
 import PaymentModal from '../components/PaymentModal'
 import { fmt } from '../utils/format'
 import { printReceipt } from '../utils/printReceipt'
@@ -21,6 +23,7 @@ function CashierPage() {
   const [search, setSearch] = useState('')
   const [cart, setCart] = useState([])
   const [payOpen, setPayOpen] = useState(false)
+  const [weightProduct, setWeightProduct] = useState(null)
   const [storeName, setStoreName] = useState('كاشير مصر')
   const { toast, showToast } = useToast()
   const searchRef = useRef(null)
@@ -62,14 +65,15 @@ function CashierPage() {
   }, [search, products])
 
   function addToCart(product) {
-    if (product.quantity <= 0) {
+    const unlimited = !!product.is_unlimited
+    if (!unlimited && product.quantity <= 0) {
       showToast(`الصنف "${product.name}" غير متوفر بالمخزون`, 'error')
       return
     }
     setCart((prev) => {
       const existing = prev.find((i) => i.productId === product.id)
       if (existing) {
-        if (existing.quantity >= product.quantity) {
+        if (!unlimited && existing.quantity >= product.quantity) {
           showToast(`الكمية المتاحة من "${product.name}" هي ${product.quantity} فقط`, 'error')
           return prev
         }
@@ -84,15 +88,65 @@ function CashierPage() {
           name: product.name,
           unitPrice: product.sale_price,
           quantity: 1,
-          maxQuantity: product.quantity
+          maxQuantity: unlimited ? Infinity : product.quantity,
+          isWeight: false
         },
         ...prev
       ]
     })
   }
 
+  // منتج بالوزن: بيتحدد وزنه من نافذة
+  function confirmWeight(weightStr) {
+    const product = weightProduct
+    const w = parseFloat(weightStr)
+    setWeightProduct(null)
+    if (!product || !(w > 0)) return
+    const unlimited = !!product.is_unlimited
+    if (!unlimited && w > product.quantity) {
+      showToast(`المتاح من "${product.name}" هو ${product.quantity} كيلو فقط`, 'error')
+      return
+    }
+    setCart((prev) => {
+      const existing = prev.find((i) => i.productId === product.id)
+      if (existing) {
+        return prev.map((i) => (i.productId === product.id ? { ...i, quantity: w } : i))
+      }
+      return [
+        {
+          productId: product.id,
+          name: product.name,
+          unitPrice: product.sale_price,
+          quantity: w,
+          maxQuantity: unlimited ? Infinity : product.quantity,
+          isWeight: true
+        },
+        ...prev
+      ]
+    })
+  }
+
+  function setWeight(productId, value) {
+    const w = parseFloat(value)
+    setCart((prev) =>
+      prev.map((i) => {
+        if (i.productId !== productId) return i
+        const nw = isNaN(w) ? 0 : w
+        if (nw > i.maxQuantity) {
+          showToast(`المتاح ${i.maxQuantity} كيلو فقط`, 'error')
+          return i
+        }
+        return { ...i, quantity: nw }
+      })
+    )
+  }
+
   function pickProduct(product) {
-    addToCart(product)
+    if (product.sold_by_weight) {
+      setWeightProduct(product)
+    } else {
+      addToCart(product)
+    }
     setSearch('')
     searchRef.current?.focus()
   }
@@ -139,12 +193,14 @@ function CashierPage() {
   async function finishSale(payment) {
     try {
       const res = await window.api.sales.create(
-        cart.map((i) => ({
-          productId: i.productId,
-          name: i.name,
-          unitPrice: i.unitPrice,
-          quantity: i.quantity
-        })),
+        cart
+          .filter((i) => i.quantity > 0)
+          .map((i) => ({
+            productId: i.productId,
+            name: i.name,
+            unitPrice: i.unitPrice,
+            quantity: i.quantity
+          })),
         payment
       )
       setPayOpen(false)
@@ -180,8 +236,14 @@ function CashierPage() {
                     <Package size={17} strokeWidth={1.9} />
                   </span>
                   <span className="di-name">{p.name}</span>
-                  <span className={`di-stock ${p.quantity <= 0 ? 'out' : ''}`}>
-                    {p.quantity > 0 ? `متوفر: ${p.quantity}` : 'نفد'}
+                  <span className={`di-stock ${!p.is_unlimited && !p.sold_by_weight && p.quantity <= 0 ? 'out' : ''}`}>
+                    {p.sold_by_weight
+                      ? 'بالوزن'
+                      : p.is_unlimited
+                        ? 'غير محدود'
+                        : p.quantity > 0
+                          ? `متوفر: ${p.quantity}`
+                          : 'نفد'}
                   </span>
                   <span className="di-price">{fmt(p.sale_price)} ج.م</span>
                 </button>
@@ -214,15 +276,28 @@ function CashierPage() {
                   </td>
                   <td className="col-price">{fmt(item.unitPrice)}</td>
                   <td className="col-qty">
-                    <div className="qty-stepper">
-                      <button onClick={() => changeQty(item.productId, -1)}>
-                        <Minus size={15} strokeWidth={2.5} />
-                      </button>
-                      <span>{item.quantity}</span>
-                      <button onClick={() => changeQty(item.productId, 1)}>
-                        <Plus size={15} strokeWidth={2.5} />
-                      </button>
-                    </div>
+                    {item.isWeight ? (
+                      <div className="weight-input">
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          value={item.quantity}
+                          onChange={(e) => setWeight(item.productId, e.target.value)}
+                        />
+                        <span>كيلو</span>
+                      </div>
+                    ) : (
+                      <div className="qty-stepper">
+                        <button onClick={() => changeQty(item.productId, -1)}>
+                          <Minus size={15} strokeWidth={2.5} />
+                        </button>
+                        <span>{item.quantity}</span>
+                        <button onClick={() => changeQty(item.productId, 1)}>
+                          <Plus size={15} strokeWidth={2.5} />
+                        </button>
+                      </div>
+                    )}
                   </td>
                   <td className="col-total">{fmt(item.unitPrice * item.quantity)}</td>
                   <td className="col-del">
@@ -277,6 +352,14 @@ function CashierPage() {
         </div>
       </div>
 
+      {weightProduct && (
+        <WeightModal
+          product={weightProduct}
+          onConfirm={confirmWeight}
+          onClose={() => setWeightProduct(null)}
+        />
+      )}
+
       <PaymentModal
         open={payOpen}
         total={total}
@@ -285,6 +368,53 @@ function CashierPage() {
       />
       <Toast toast={toast} />
     </div>
+  )
+}
+
+// نافذة إدخال الوزن للمنتجات اللي بالكيلو
+function WeightModal({ product, onConfirm, onClose }) {
+  const [weight, setWeight] = useState('')
+  const total = (parseFloat(weight) || 0) * product.sale_price
+  return (
+    <Modal open onClose={onClose} width={380}>
+      <form
+        className="inv-modal"
+        onSubmit={(e) => {
+          e.preventDefault()
+          onConfirm(weight)
+        }}
+      >
+        <div className="invd-head">
+          <h3>
+            <Scale size={18} /> {product.name}
+          </h3>
+          <button type="button" className="modal-x" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </div>
+        <div className="weight-price">سعر الكيلو: {fmt(product.sale_price)} ج.م</div>
+        <div className="field">
+          <label>الوزن (كيلو)</label>
+          <input
+            autoFocus
+            type="number"
+            step="0.01"
+            min="0"
+            value={weight}
+            onChange={(e) => setWeight(e.target.value)}
+            placeholder="0.00"
+          />
+        </div>
+        <div className="weight-total">
+          الإجمالي: <strong>{fmt(total)} ج.م</strong>
+        </div>
+        <div className="invd-actions">
+          <button type="submit" className="btn-primary">
+            إضافة للفاتورة
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 

@@ -32,6 +32,8 @@ function addColumnIfMissing(table, column, definition) {
 
 function migrate() {
   addColumnIfMissing('products', 'active', 'INTEGER NOT NULL DEFAULT 1')
+  addColumnIfMissing('products', 'sold_by_weight', 'INTEGER NOT NULL DEFAULT 0')
+  addColumnIfMissing('products', 'is_unlimited', 'INTEGER NOT NULL DEFAULT 0')
 
   // أعمدة الفواتير الجديدة
   const addedDaySeq = addColumnIfMissing('sales', 'day_seq', 'INTEGER NOT NULL DEFAULT 0')

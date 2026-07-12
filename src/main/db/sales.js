@@ -42,8 +42,12 @@ export function createSale(items, payment = {}) {
     for (const item of items) {
       const lineTotal = item.unitPrice * item.quantity
       insertItem.run(saleId, item.productId, item.name, item.unitPrice, item.quantity, lineTotal)
-      decStock.run(item.quantity, item.productId)
-      logMovement.run(item.productId, -item.quantity)
+      // المنتجات غير المحدودة (زي اللبان) مبنخصمش من مخزونها
+      const p = db.prepare('SELECT is_unlimited FROM products WHERE id = ?').get(item.productId)
+      if (!p || !p.is_unlimited) {
+        decStock.run(item.quantity, item.productId)
+        logMovement.run(item.productId, -item.quantity)
+      }
     }
 
     return { saleId, daySeq }

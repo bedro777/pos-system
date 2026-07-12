@@ -16,45 +16,45 @@ export function getProductByBarcode(barcode) {
 }
 
 export function createProduct(product) {
-  const { barcode, name, categoryId, purchasePrice, salePrice, quantity, unit, lowStockThreshold } =
-    product
+  const { barcode, name, salePrice, quantity, lowStockThreshold, soldByWeight, isUnlimited } = product
+  const unit = soldByWeight ? 'كيلو' : 'قطعة'
   const info = db
     .prepare(
       `INSERT INTO products
-       (barcode, name, category_id, purchase_price, sale_price, quantity, unit, low_stock_threshold)
+       (barcode, name, sale_price, quantity, unit, low_stock_threshold, sold_by_weight, is_unlimited)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       barcode || null,
       name,
-      categoryId || null,
-      purchasePrice || 0,
       salePrice || 0,
       quantity || 0,
-      unit || 'قطعة',
-      lowStockThreshold ?? 5
+      unit,
+      lowStockThreshold ?? 5,
+      soldByWeight ? 1 : 0,
+      isUnlimited ? 1 : 0
     )
   return Number(info.lastInsertRowid)
 }
 
 export function updateProduct(id, product) {
-  const { barcode, name, categoryId, purchasePrice, salePrice, quantity, unit, lowStockThreshold } =
-    product
+  const { barcode, name, salePrice, quantity, lowStockThreshold, soldByWeight, isUnlimited } = product
+  const unit = soldByWeight ? 'كيلو' : 'قطعة'
   db.prepare(
     `UPDATE products SET
-       barcode = ?, name = ?, category_id = ?, purchase_price = ?,
-       sale_price = ?, quantity = ?, unit = ?, low_stock_threshold = ?,
+       barcode = ?, name = ?, sale_price = ?, quantity = ?, unit = ?,
+       low_stock_threshold = ?, sold_by_weight = ?, is_unlimited = ?,
        updated_at = datetime('now')
      WHERE id = ?`
   ).run(
     barcode || null,
     name,
-    categoryId || null,
-    purchasePrice || 0,
     salePrice || 0,
     quantity || 0,
-    unit || 'قطعة',
+    unit,
     lowStockThreshold ?? 5,
+    soldByWeight ? 1 : 0,
+    isUnlimited ? 1 : 0,
     id
   )
 }
