@@ -11,6 +11,7 @@
   --primary: #4f46e5;
   --primary-dark: #4338ca;
   --accent-grad: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
+  --brand-grad: linear-gradient(135deg, #1c3260 0%, #16233f 100%);
   --success: #059669;
   --success-bg: #d1fae5;
   --warning: #d97706;
@@ -855,7 +856,7 @@ td {
 }
 
 .invoice-header {
-  background: var(--accent-grad);
+  background: var(--brand-grad);
   color: #fff;
   padding: 18px 20px;
   display: flex;
@@ -1056,7 +1057,7 @@ td {
 }
 
 .btn-pay {
-  background: var(--accent-grad);
+  background: var(--brand-grad);
   color: #fff;
 }
 
