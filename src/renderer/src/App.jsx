@@ -4,6 +4,7 @@ import { SECTIONS, MENU_ORDER, ROLE_LABEL } from './sections'
 import DashboardPage from './pages/DashboardPage'
 import CashierPage from './pages/CashierPage'
 import ProductsPage from './pages/ProductsPage'
+import InventoryPage from './pages/InventoryPage'
 import InvoicesPage from './pages/InvoicesPage'
 import SettingsPage from './pages/SettingsPage'
 import LoginScreen from './pages/LoginScreen'
@@ -12,6 +13,7 @@ const TITLES = {
   dashboard: 'لوحة التحكم',
   cashier: 'نقطة البيع',
   products: 'المنتجات والمخزون',
+  inventory: 'المخزون',
   invoices: 'الفواتير',
   settings: 'الإعدادات'
 }
@@ -121,6 +123,7 @@ function App() {
           {page === 'dashboard' && <DashboardPage />}
           {page === 'cashier' && <CashierPage />}
           {page === 'products' && <ProductsPage />}
+          {page === 'inventory' && <InventoryPage />}
           {page === 'invoices' && <InvoicesPage />}
           {page === 'settings' && (
             <SettingsPage currentUser={user} onSettingsChange={loadSettings} />

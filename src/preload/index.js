@@ -50,6 +50,13 @@ const api = {
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     update: (data) => ipcRenderer.invoke('settings:update', data)
+  },
+
+  inventory: {
+    summary: () => ipcRenderer.invoke('inventory:summary'),
+    addStock: (id, qty, price) => ipcRenderer.invoke('inventory:addStock', id, qty, price),
+    stocktake: (id, actual) => ipcRenderer.invoke('inventory:stocktake', id, actual),
+    movements: (id) => ipcRenderer.invoke('inventory:movements', id)
   }
 }
 

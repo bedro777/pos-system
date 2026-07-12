@@ -14,6 +14,7 @@ import { createSale, getDailySales, getInvoices, getInvoiceDetails, returnInvoic
 import { getDashboardStats } from './db/stats'
 import { loginUsers, listUsers, createUser, updateUser, deleteUser, login, loginByName, PERMISSION_KEYS } from './db/auth'
 import { getSettings, updateSettings } from './db/settings'
+import { getInventorySummary, addStock, stocktake, getMovements } from './db/inventory'
 
 let mainWindow
 
@@ -106,3 +107,9 @@ ipcMain.handle('users:delete', (_e, id) => deleteUser(id))
 // ===== الإعدادات =====
 ipcMain.handle('settings:get', () => getSettings())
 ipcMain.handle('settings:update', (_e, data) => updateSettings(data))
+
+// ===== المخزون =====
+ipcMain.handle('inventory:summary', () => getInventorySummary())
+ipcMain.handle('inventory:addStock', (_e, id, qty, price) => addStock(id, qty, price))
+ipcMain.handle('inventory:stocktake', (_e, id, actual) => stocktake(id, actual))
+ipcMain.handle('inventory:movements', (_e, id) => getMovements(id))

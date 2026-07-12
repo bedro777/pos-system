@@ -13,7 +13,7 @@ export const SECTIONS = {
   cashier: { label: 'نقطة البيع', Icon: ShoppingCart },
   dashboard: { label: 'لوحة التحكم', Icon: LayoutDashboard },
   products: { label: 'المنتجات', Icon: Package },
-  inventory: { label: 'المخزون', Icon: Boxes, soon: true },
+  inventory: { label: 'المخزون', Icon: Boxes },
   invoices: { label: 'الفواتير', Icon: ReceiptText },
   debts: { label: 'الديون', Icon: Wallet, soon: true },
   settings: { label: 'الإعدادات', Icon: Settings, managerOnly: true }
