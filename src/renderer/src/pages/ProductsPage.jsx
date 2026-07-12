@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Package, Pencil, Trash2 } from 'lucide-react'
 import { useToast } from '../hooks/useToast'
 import Toast from '../components/Toast'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -97,7 +98,9 @@ function ProductsPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">📦 إدارة الأصناف والمخزون</h1>
+      <h1 className="page-title">
+        <Package size={22} strokeWidth={2} /> إدارة الأصناف والمخزون
+      </h1>
 
       <form className="product-form" onSubmit={handleSubmit}>
         <div className="form-row">
@@ -179,7 +182,7 @@ function ProductsPage() {
 
       <div className="search-bar">
         <input
-          placeholder="🔍 بحث بالاسم أو الباركود..."
+          placeholder="بحث بالاسم أو الباركود..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -211,8 +214,12 @@ function ProductsPage() {
                 </td>
                 <td>{p.unit}</td>
                 <td className="row-actions">
-                  <button onClick={() => editProduct(p)}>✏️</button>
-                  <button onClick={() => setConfirmDelete(p)}>🗑️</button>
+                  <button className="act-edit" onClick={() => editProduct(p)}>
+                    <Pencil size={16} strokeWidth={1.9} />
+                  </button>
+                  <button className="act-del" onClick={() => setConfirmDelete(p)}>
+                    <Trash2 size={16} strokeWidth={1.9} />
+                  </button>
                 </td>
               </tr>
             ))}

@@ -11,6 +11,19 @@ import {
   Pie,
   Cell
 } from 'recharts'
+import {
+  Wallet,
+  ShoppingBag,
+  Package,
+  Users,
+  Receipt,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  Landmark,
+  ShoppingCart,
+  TrendingDown
+} from 'lucide-react'
 import { useCountUp } from '../hooks/useCountUp'
 
 const fmt = (n, d = 2) =>
@@ -75,26 +88,26 @@ function DashboardPage() {
     <div className="page-scroll">
       {/* ===== كروت الإحصائيات ===== */}
       <div className="stats-grid">
-        <StatCard delay={0} icon="💰" color="blue" label="مبيعات اليوم">
+        <StatCard delay={0} Icon={Wallet} color="blue" label="مبيعات اليوم">
           <CountUp value={today.totalSales} decimals={2} suffix="ج.م" />
           <TrendPill up={trendUp} pct={today.changePct} note="مقارنة بأمس" />
         </StatCard>
 
-        <StatCard delay={80} icon="🛍️" color="green" label="عدد العمليات">
+        <StatCard delay={80} Icon={ShoppingBag} color="green" label="عدد العمليات">
           <CountUp value={today.transactions} />
           <span className="stat-trend">
             <span className="muted">فاتورة اليوم</span>
           </span>
         </StatCard>
 
-        <StatCard delay={160} icon="📦" color="amber" label="إجمالي الأصناف">
+        <StatCard delay={160} Icon={Package} color="amber" label="إجمالي الأصناف">
           <CountUp value={productsCount} />
           <span className="stat-trend">
             <span className="muted">صنف مسجّل</span>
           </span>
         </StatCard>
 
-        <StatCard delay={240} icon="👥" color="purple" label="عملاء جدد">
+        <StatCard delay={240} Icon={Users} color="purple" label="عملاء جدد">
           —
           <span className="stat-trend">
             <span className="muted">تجريبي (قريبًا)</span>
@@ -200,7 +213,9 @@ function DashboardPage() {
             {recentSales.length === 0 && <EmptyHint text="لا توجد عمليات بيع بعد" />}
             {recentSales.map((s) => (
               <div className="mini-row" key={s.id}>
-                <span className="mini-icon">🧾</span>
+                <span className="mini-icon">
+                  <Receipt size={17} strokeWidth={1.9} />
+                </span>
                 <div className="mini-main">
                   <b>فاتورة #{s.id}</b>
                   <small>{s.time}</small>
@@ -222,7 +237,7 @@ function DashboardPage() {
             {topProducts.length === 0 && <EmptyHint text="لا توجد مبيعات بعد" />}
             {topProducts.map((p, i) => (
               <div className="mini-row" key={i}>
-                <span className="mini-icon">{['🥇', '🥈', '🥉', '🔹', '🔹'][i]}</span>
+                <span className={`mini-icon rank rank-${i + 1}`}>{i + 1}</span>
                 <div className="mini-main">
                   <b>{p.name}</b>
                   <small>{p.sold} مبيعة</small>
@@ -239,9 +254,9 @@ function DashboardPage() {
           <div className="panel-head">
             <span className="panel-title">ملخص المخزون</span>
           </div>
-          <InvRow icon="✅" bg="var(--success-bg)" color="var(--success)" label="متوفر" value={inventory.inStock} pct={pct(inventory.inStock, inventory.total)} />
-          <InvRow icon="⚠️" bg="var(--warning-bg)" color="var(--warning)" label="مخزون منخفض" value={inventory.lowStock} pct={pct(inventory.lowStock, inventory.total)} />
-          <InvRow icon="❌" bg="var(--danger-bg)" color="var(--danger)" label="منتهي" value={inventory.outOfStock} pct={pct(inventory.outOfStock, inventory.total)} />
+          <InvRow Icon={CheckCircle2} bg="var(--success-bg)" color="var(--success)" label="متوفر" value={inventory.inStock} pct={pct(inventory.inStock, inventory.total)} />
+          <InvRow Icon={AlertTriangle} bg="var(--warning-bg)" color="var(--warning)" label="مخزون منخفض" value={inventory.lowStock} pct={pct(inventory.lowStock, inventory.total)} />
+          <InvRow Icon={XCircle} bg="var(--danger-bg)" color="var(--danger)" label="منتهي" value={inventory.outOfStock} pct={pct(inventory.outOfStock, inventory.total)} />
           <div className="summary-row">
             <span className="s-label" style={{ fontWeight: 600 }}>إجمالي الأصناف</span>
             <span className="s-value">{inventory.total}</span>
@@ -252,9 +267,9 @@ function DashboardPage() {
           <div className="panel-head">
             <span className="panel-title">ملخص اليوم</span>
           </div>
-          <SumRow icon="🏦" bg="var(--blue-bg)" label="رصيد افتتاحي" value="تجريبي" muted />
-          <SumRow icon="🛒" bg="var(--success-bg)" label="إجمالي المبيعات" value={`${fmt(today.totalSales)} ج.م`} />
-          <SumRow icon="💸" bg="var(--danger-bg)" label="المصروفات" value="تجريبي" muted />
+          <SumRow Icon={Landmark} color="var(--primary)" bg="var(--blue-bg)" label="رصيد افتتاحي" value="تجريبي" muted />
+          <SumRow Icon={ShoppingCart} color="var(--success)" bg="var(--success-bg)" label="إجمالي المبيعات" value={`${fmt(today.totalSales)} ج.م`} />
+          <SumRow Icon={TrendingDown} color="var(--danger)" bg="var(--danger-bg)" label="المصروفات" value="تجريبي" muted />
           <div className="summary-row">
             <span className="s-label" style={{ fontWeight: 600, color: 'var(--primary)' }}>صافي اليوم</span>
             <span className="s-value" style={{ color: 'var(--primary)' }}>{fmt(today.totalSales)} ج.م</span>
@@ -265,10 +280,12 @@ function DashboardPage() {
   )
 }
 
-function StatCard({ icon, color, label, children, delay = 0 }) {
+function StatCard({ Icon, color, label, children, delay = 0 }) {
   return (
     <div className="stat-card animate-in" style={{ animationDelay: `${delay}ms` }}>
-      <div className={`stat-icon ${color}`}>{icon}</div>
+      <div className={`stat-icon ${color}`}>
+        <Icon size={25} strokeWidth={1.9} />
+      </div>
       <div className="stat-info">
         <span className="stat-label">{label}</span>
         <span className="stat-value">{children[0] ?? children}</span>
@@ -289,10 +306,12 @@ function TrendPill({ up, pct, note }) {
   )
 }
 
-function InvRow({ icon, bg, color, label, value, pct }) {
+function InvRow({ Icon, bg, color, label, value, pct }) {
   return (
     <div className="summary-row">
-      <span className="s-icon" style={{ background: bg }}>{icon}</span>
+      <span className="s-icon" style={{ background: bg, color }}>
+        <Icon size={17} strokeWidth={2} />
+      </span>
       <span className="s-label">{label}</span>
       <span className="s-value">{value}</span>
       <span className="s-pct" style={{ color }}>{pct}%</span>
@@ -300,10 +319,12 @@ function InvRow({ icon, bg, color, label, value, pct }) {
   )
 }
 
-function SumRow({ icon, bg, label, value, muted }) {
+function SumRow({ Icon, bg, color, label, value, muted }) {
   return (
     <div className="summary-row">
-      <span className="s-icon" style={{ background: bg }}>{icon}</span>
+      <span className="s-icon" style={{ background: bg, color }}>
+        <Icon size={16} strokeWidth={2} />
+      </span>
       <span className="s-label">{label}</span>
       <span className="s-value" style={muted ? { color: 'var(--text-muted)', fontWeight: 400, fontSize: 13 } : {}}>
         {value}

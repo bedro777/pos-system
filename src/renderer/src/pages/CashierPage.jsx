@@ -1,4 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Search,
+  ScanLine,
+  Package,
+  ReceiptText,
+  ShoppingBag,
+  X,
+  Minus,
+  Plus,
+  Wallet,
+  Pause,
+  Trash2
+} from 'lucide-react'
 import { useToast } from '../hooks/useToast'
 import Toast from '../components/Toast'
 
@@ -139,7 +152,7 @@ function CashierPage() {
       {/* ===== منطقة المنتجات + البحث ===== */}
       <div className="cashier-products">
         <form onSubmit={handleSubmit} className="cashier-search">
-          <span className="search-ico">🔍</span>
+          <Search className="search-ico" size={18} />
           <input
             ref={searchRef}
             value={search}
@@ -156,7 +169,9 @@ function CashierPage() {
               onClick={() => addToCart(p)}
               disabled={p.quantity <= 0}
             >
-              <div className="pc-emoji">🛒</div>
+              <div className="pc-emoji">
+                <Package size={22} strokeWidth={1.9} />
+              </div>
               <div className="pc-name">{p.name}</div>
               <div className="pc-price">{fmt(p.sale_price)} ج.م</div>
               <div className={`pc-stock ${p.quantity <= p.low_stock_threshold ? 'low' : ''}`}>
@@ -168,12 +183,16 @@ function CashierPage() {
             <div className="grid-empty">
               {search.trim() ? (
                 <>
-                  <div className="ge-icon">🔎</div>
+                  <div className="ge-icon">
+                    <Search size={30} strokeWidth={1.7} />
+                  </div>
                   مفيش منتج بالباركود أو الاسم ده
                 </>
               ) : (
                 <>
-                  <div className="ge-icon">📷</div>
+                  <div className="ge-icon">
+                    <ScanLine size={30} strokeWidth={1.7} />
+                  </div>
                   امسح الباركود أو اكتب اسم المنتج
                   <small>المنتج المطابق هيظهر هنا وتدوس عليه يتضاف للفاتورة</small>
                 </>
@@ -186,14 +205,19 @@ function CashierPage() {
       {/* ===== الفاتورة الحالية ===== */}
       <div className="invoice-panel">
         <div className="invoice-header">
-          <span>🧾 الفاتورة الحالية</span>
+          <span className="invoice-title">
+            <ReceiptText size={18} strokeWidth={2} />
+            الفاتورة الحالية
+          </span>
           <span className="invoice-count">{count}</span>
         </div>
 
         <div className="invoice-body">
           {cart.length === 0 ? (
             <div className="invoice-empty">
-              <div className="ie-icon">🛍️</div>
+              <div className="ie-icon">
+                <ShoppingBag size={26} strokeWidth={1.7} />
+              </div>
               <p>لا توجد منتجات في الفاتورة</p>
               <small>ابحث أو دوس على منتج لإضافته</small>
             </div>
@@ -201,7 +225,7 @@ function CashierPage() {
             cart.map((item) => (
               <div className="invoice-item" key={item.productId}>
                 <button className="ii-remove" onClick={() => removeItem(item.productId)}>
-                  ✕
+                  <X size={13} strokeWidth={2.5} />
                 </button>
                 <div className="ii-main">
                   <b>{item.name}</b>
@@ -211,9 +235,13 @@ function CashierPage() {
                   </small>
                 </div>
                 <div className="qty-stepper">
-                  <button onClick={() => changeQty(item.productId, -1)}>−</button>
+                  <button onClick={() => changeQty(item.productId, -1)}>
+                    <Minus size={15} strokeWidth={2.5} />
+                  </button>
                   <span>{item.quantity}</span>
-                  <button onClick={() => changeQty(item.productId, 1)}>+</button>
+                  <button onClick={() => changeQty(item.productId, 1)}>
+                    <Plus size={15} strokeWidth={2.5} />
+                  </button>
                 </div>
               </div>
             ))
@@ -227,17 +255,17 @@ function CashierPage() {
           </div>
           <div className="invoice-actions">
             <button className="btn-pay" disabled={cart.length === 0} onClick={handleCheckout}>
-              💵 الدفع
+              <Wallet size={17} strokeWidth={2} /> الدفع
             </button>
             <button
               className="btn-hold"
               disabled={cart.length === 0}
               onClick={() => showToast('ميزة تعليق الفاتورة قريبًا', 'info')}
             >
-              ⏸ تعليق
+              <Pause size={15} strokeWidth={2} /> تعليق
             </button>
             <button className="btn-clear" disabled={cart.length === 0} onClick={() => setCart([])}>
-              🗑 مسح
+              <Trash2 size={15} strokeWidth={2} /> مسح
             </button>
           </div>
           <div className="shortcuts-hint">

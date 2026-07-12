@@ -440,15 +440,19 @@ body {
 
 .stat-icon.blue {
   background: var(--blue-bg);
+  color: var(--primary);
 }
 .stat-icon.green {
   background: var(--success-bg);
+  color: var(--success);
 }
 .stat-icon.amber {
   background: var(--warning-bg);
+  color: var(--warning);
 }
 .stat-icon.purple {
   background: var(--purple-bg);
+  color: var(--purple);
 }
 
 .stat-info {
@@ -625,11 +629,32 @@ body {
   height: 38px;
   border-radius: 10px;
   background: var(--blue-bg);
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 16px;
   flex-shrink: 0;
+}
+
+.mini-icon.rank {
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--text-muted);
+  background: var(--bg);
+}
+
+.mini-icon.rank-1 {
+  background: #fef3c7;
+  color: #d97706;
+}
+.mini-icon.rank-2 {
+  background: #e2e8f0;
+  color: #64748b;
+}
+.mini-icon.rank-3 {
+  background: #ffedd5;
+  color: #c2410c;
 }
 
 .mini-main {
@@ -706,6 +731,13 @@ body {
   font-size: 20px;
   margin-bottom: 20px;
   font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.page-title svg {
+  color: var(--primary);
 }
 
 .form-row {
@@ -860,12 +892,41 @@ td {
   background: rgba(220, 38, 38, 0.04);
 }
 
+.row-actions {
+  display: flex;
+  gap: 6px;
+}
+
 .row-actions button {
-  background: transparent;
-  border: none;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
   cursor: pointer;
-  font-size: 16px;
-  padding: 4px 6px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.act-edit {
+  color: var(--text-muted);
+}
+
+.act-edit:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.act-del {
+  color: var(--text-muted);
+}
+
+.act-del:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: var(--danger-bg);
 }
 
 .empty-row {
@@ -909,8 +970,8 @@ td {
   inset-inline-start: 16px;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 16px;
-  opacity: 0.5;
+  color: var(--text-muted);
+  pointer-events: none;
 }
 
 .product-grid {
@@ -961,10 +1022,10 @@ td {
   height: 46px;
   border-radius: 12px;
   background: var(--blue-bg);
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
 }
 
 .pc-name {
@@ -1045,6 +1106,12 @@ td {
   font-weight: 700;
 }
 
+.invoice-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .invoice-count {
   background: rgba(255, 255, 255, 0.25);
   min-width: 28px;
@@ -1111,7 +1178,9 @@ td {
   background: var(--danger-bg);
   color: var(--danger);
   cursor: pointer;
-  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
@@ -1155,11 +1224,12 @@ td {
   border: none;
   background: var(--card);
   color: var(--primary);
-  font-size: 17px;
-  font-weight: 700;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   box-shadow: var(--shadow);
-  transition: background 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 
 .qty-stepper button:hover {
@@ -1212,6 +1282,10 @@ td {
   font-weight: 700;
   cursor: pointer;
   font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   transition: filter 0.15s, transform 0.15s;
 }
 

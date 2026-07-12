@@ -1,3 +1,4 @@
+import { Trash2, HelpCircle } from 'lucide-react'
 import Modal from './Modal'
 
 // نافذة تأكيد أنيقة بدل confirm() المتصفح
@@ -5,7 +6,9 @@ function ConfirmDialog({ open, title, message, confirmText = 'تأكيد', cance
   return (
     <Modal open={open} onClose={onCancel} width={400}>
       <div className="confirm-body">
-        <div className={`confirm-icon ${danger ? 'danger' : ''}`}>{danger ? '🗑️' : '❓'}</div>
+        <div className={`confirm-icon ${danger ? 'danger' : ''}`}>
+          {danger ? <Trash2 size={26} strokeWidth={2} /> : <HelpCircle size={26} strokeWidth={2} />}
+        </div>
         <h3>{title}</h3>
         {message && <p>{message}</p>}
       </div>
