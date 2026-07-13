@@ -51,10 +51,32 @@ function CountUp({ value, decimals = 0, suffix = '' }) {
   )
 }
 
+// يتابع الوضع الليلي/النهاري عشان ألوان الرسوم تتغير معاه
+function useTheme() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light')
+  useEffect(() => {
+    const obs = new MutationObserver(() =>
+      setTheme(document.documentElement.dataset.theme || 'light')
+    )
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => obs.disconnect()
+  }, [])
+  return theme
+}
+
 function DashboardPage() {
   const [stats, setStats] = useState(null)
   const [reportOpen, setReportOpen] = useState(false)
   const [storeName, setStoreName] = useState('كاشير مصر')
+  const dark = useTheme() === 'dark'
+  const gridColor = dark ? '#334155' : '#f1f2f9'
+  const tooltipStyle = {
+    direction: 'rtl',
+    borderRadius: 12,
+    border: `1px solid ${dark ? '#334155' : '#eef0f7'}`,
+    background: dark ? '#1e293b' : '#ffffff',
+    color: dark ? '#e2e8f0' : '#1e293b'
+  }
 
   useEffect(() => {
     window.api.dashboard.stats().then(setStats)
@@ -143,7 +165,7 @@ function DashboardPage() {
                     <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f2f9" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
                 <XAxis
                   dataKey="day"
                   reversed
@@ -158,10 +180,7 @@ function DashboardPage() {
                   tickLine={false}
                   width={45}
                 />
-                <Tooltip
-                  formatter={(v) => [`${fmt(v)} ج.م`, 'المبيعات']}
-                  contentStyle={{ direction: 'rtl', borderRadius: 12, border: '1px solid #eef0f7' }}
-                />
+                <Tooltip formatter={(v) => [`${fmt(v)} ج.م`, 'المبيعات']} contentStyle={tooltipStyle} />
                 <Area
                   type="monotone"
                   dataKey="total"
@@ -200,10 +219,7 @@ function DashboardPage() {
                     <Cell key={entry.name} fill={entry.color} stroke="none" />
                   ))}
                 </Pie>
-                <Tooltip
-                  formatter={(v) => `${fmt(v)} ج.م`}
-                  contentStyle={{ direction: 'rtl', borderRadius: 12, border: '1px solid #eef0f7' }}
-                />
+                <Tooltip formatter={(v) => `${fmt(v)} ج.م`} contentStyle={tooltipStyle} />
               </PieChart>
             </ResponsiveContainer>
           </div>
