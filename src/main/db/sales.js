@@ -110,10 +110,15 @@ export function getInvoices({ search = '', from = null, to = null } = {}) {
 
 // تفاصيل فاتورة واحدة مع أصنافها
 export function getInvoiceDetails(id) {
-  const sale = db.prepare('SELECT * FROM sales WHERE id = ?').get(id)
+  const sale = db
+    .prepare(
+      'SELECT s.*, c.name AS customer_name FROM sales s LEFT JOIN customers c ON c.id = s.customer_id WHERE s.id = ?'
+    )
+    .get(id)
   if (!sale) return null
   const items = db.prepare('SELECT * FROM sale_items WHERE sale_id = ?').all(id)
-  return { ...sale, items }
+  const payments = db.prepare('SELECT method, amount FROM sale_payments WHERE sale_id = ?').all(id)
+  return { ...sale, items, payments }
 }
 
 /**

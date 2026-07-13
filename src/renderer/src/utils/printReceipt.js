@@ -4,7 +4,33 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
 }
 
-// طباعة إيصال حراري (اسم المحل، رقم الفاتورة، الأصناف، الإجمالي، شكرًا)
+// تفاصيل الدفع في الإيصال حسب النوع
+function paymentHtml(data) {
+  const row = (label, val) =>
+    `<div class="rc-item-row"><span>${esc(label)}</span><span>${fmt(val)} ج.م</span></div>`
+  const line = (t) => `<div class="rc-line">${esc(t)}</div>`
+  const paid = data.paid_amount == null ? data.total : data.paid_amount
+
+  // آجل: كلي أو جزئي مع المدفوع والمتبقي
+  if (data.payment_type === 'credit') {
+    const remaining = data.total - (data.returned_amount || 0) - paid
+    let s = line(`آجل (${paid > 0 ? 'جزئي' : 'كلي'})`)
+    if (data.customer_name) s += line(`العميل: ${data.customer_name}`)
+    if (paid > 0) s += row('المدفوع', paid)
+    s += row('المتبقي على العميل', remaining)
+    return s
+  }
+
+  // مقسّم: نوضّح كل طريقة
+  if (data.payment_method === 'مقسّم' && data.payments && data.payments.length) {
+    return line('الدفع: مقسّم') + data.payments.map((p) => row(p.method, p.amount)).join('')
+  }
+
+  // نقدي / فودافون كاش
+  return line(`الدفع: ${data.payment_method}`)
+}
+
+// طباعة إيصال حراري (اسم المحل، رقم الفاتورة، الأصناف، الإجمالي، الدفع، شكرًا)
 export function printReceipt(data) {
   const raw = data.created_at || ''
   const date = new Date(raw.includes('T') ? raw : raw + 'Z')
@@ -33,7 +59,8 @@ export function printReceipt(data) {
     ${itemsHtml}
     <div class="rc-sep"></div>
     <div class="rc-total"><span>الإجمالي</span><span>${fmt(data.total)} ج.م</span></div>
-    <div class="rc-pay">${esc(data.payment_method)}</div>
+    <div class="rc-sep"></div>
+    ${paymentHtml(data)}
     <div class="rc-sep"></div>
     <div class="rc-thanks">شكرًا لزيارتكم 🙏</div>
   `
