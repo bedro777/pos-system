@@ -1,4 +1,5 @@
 import { fmt } from './format'
+import { doPrint } from './printReceipt'
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
@@ -42,5 +43,5 @@ export function printDayReport({ storeName, summary, paymentMethods }) {
     document.body.appendChild(el)
   }
   el.innerHTML = html
-  window.print()
+  doPrint()
 }

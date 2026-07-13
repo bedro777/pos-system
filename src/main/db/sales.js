@@ -166,6 +166,16 @@ export function returnInvoice(saleId, lines) {
       'UPDATE sales SET returned_amount = returned_amount + ?, status = ? WHERE id = ?'
     ).run(returnedValue, status, saleId)
 
+    // فواتير الكاش (نقدي/فودافون/مقسّم): الاسترجاع بيطلّع فلوس من الدرج
+    // فبنسجّل حركة نقدي سالبة (بتقلّل كاش اليوم في التقفيل).
+    // فواتير الآجل: الاسترجاع بيقلّل الدين بس (متسجّل في returned_amount) بدون فلوس.
+    if (sale.payment_type !== 'credit' && returnedValue > 0) {
+      db.prepare("INSERT INTO sale_payments (sale_id, method, amount) VALUES (?, 'نقدي', ?)").run(
+        saleId,
+        -returnedValue
+      )
+    }
+
     return { status, returnedValue }
   })
 

@@ -76,6 +76,10 @@ const api = {
 
   notifications: {
     get: () => ipcRenderer.invoke('notifications:get')
+  },
+
+  print: {
+    silent: () => ipcRenderer.invoke('print:silent')
   }
 }
 

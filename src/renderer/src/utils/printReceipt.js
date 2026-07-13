@@ -73,5 +73,14 @@ export function printReceipt(data) {
     document.body.appendChild(el)
   }
   el.innerHTML = html
-  window.print()
+  doPrint()
+}
+
+// طباعة صامتة (على الطابعة الافتراضية) لو المستخدم مفعّلها، وإلا نافذة الطباعة العادية
+export function doPrint() {
+  if (localStorage.getItem('pos_silent_print') === '1' && window.api.print) {
+    setTimeout(() => window.api.print.silent(), 60)
+  } else {
+    window.print()
+  }
 }

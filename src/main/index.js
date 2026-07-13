@@ -134,6 +134,17 @@ ipcMain.handle('inventory:addStock', (_e, id, qty, price) => addStock(id, qty, p
 ipcMain.handle('inventory:stocktake', (_e, id, actual) => stocktake(id, actual))
 ipcMain.handle('inventory:movements', (_e, id) => getMovements(id))
 
+// ===== الطباعة الصامتة (بدون نافذة) =====
+ipcMain.handle('print:silent', () => {
+  return new Promise((resolve) => {
+    if (!mainWindow) return resolve({ ok: false })
+    mainWindow.webContents.print(
+      { silent: true, printBackground: true, margins: { marginType: 'none' } },
+      (success) => resolve({ ok: success })
+    )
+  })
+})
+
 // ===== التنبيهات =====
 ipcMain.handle('notifications:get', () => getNotifications())
 

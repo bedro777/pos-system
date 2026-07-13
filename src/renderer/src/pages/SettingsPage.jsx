@@ -218,6 +218,7 @@ function UsersTab({ currentUser, showToast }) {
 function StoreTab({ showToast, onSettingsChange }) {
   const [storeName, setStoreName] = useState('')
   const [phone, setPhone] = useState('')
+  const [silentPrint, setSilentPrint] = useState(localStorage.getItem('pos_silent_print') === '1')
 
   useEffect(() => {
     window.api.settings.get().then((s) => {
@@ -225,6 +226,11 @@ function StoreTab({ showToast, onSettingsChange }) {
       setPhone(s.phone)
     })
   }, [])
+
+  function toggleSilent(on) {
+    setSilentPrint(on)
+    localStorage.setItem('pos_silent_print', on ? '1' : '0')
+  }
 
   async function save(e) {
     e.preventDefault()
@@ -246,6 +252,15 @@ function StoreTab({ showToast, onSettingsChange }) {
         <label>رقم الموبايل</label>
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01xxxxxxxxx" inputMode="tel" />
       </div>
+
+      <label className="toggle-row" style={{ marginBottom: 6 }}>
+        <input type="checkbox" checked={silentPrint} onChange={(e) => toggleSilent(e.target.checked)} />
+        <span>طباعة الإيصال مباشرة بدون نافذة (طباعة صامتة)</span>
+      </label>
+      <span className="muted-hint" style={{ display: 'block', marginBottom: 16 }}>
+        فعّلها لما تكون الطابعة الحرارية هي الافتراضية — الإيصال يتطبع فورًا من غير نافذة تأكيد.
+      </span>
+
       <div className="form-actions">
         <button type="submit" className="btn-primary">
           <Save size={16} /> حفظ
