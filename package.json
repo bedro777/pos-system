@@ -1,9 +1,9 @@
 {
   "name": "masr-pos",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "نظام نقاط بيع مصري لسوبر ماركت",
   "main": "./out/main/index.js",
-  "author": "",
+  "author": "Kashier Masr",
   "license": "MIT",
   "scripts": {
     "dev": "electron-vite dev",
@@ -13,17 +13,61 @@
     "dist": "electron-vite build && electron-builder --win"
   },
   "dependencies": {
-    "libsql": "^0.5.11",
-    "lucide-react": "^1.24.0",
-    "recharts": "^3.9.2"
+    "libsql": "^0.5.11"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
     "electron": "^33.3.1",
     "electron-builder": "^25.1.8",
     "electron-vite": "^2.3.0",
+    "lucide-react": "^1.24.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "recharts": "^3.9.2",
     "vite": "^5.4.11"
+  },
+  "build": {
+    "appId": "com.kashiermasr.pos",
+    "productName": "كاشير مصر",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "out/**/*",
+      "package.json",
+      "!**/.vscode/*",
+      "!src/*",
+      "!electron.vite.config.{js,ts,mjs,cjs}",
+      "!{.eslintrc.cjs,.prettierrc,.gitignore}"
+    ],
+    "asarUnpack": [
+      "**/node_modules/libsql/**",
+      "**/node_modules/@libsql/**"
+    ],
+    "win": {
+      "executableName": "KashierMasr",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "KashierMasr-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "كاشير مصر"
+    },
+    "portable": {
+      "artifactName": "KashierMasr-Portable-${version}.exe"
+    }
   }
 }
